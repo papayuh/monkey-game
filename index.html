@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Monkey Game (early test)</title>
+<link rel="icon" href="data:,">
+<style>
+	html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d0b; color: #a9aa97; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+	body { display: flex; flex-direction: column; align-items: center; }
+	h1 { font-size: 15px; font-weight: normal; letter-spacing: .25em; text-transform: uppercase; margin: 10px 0 6px; }
+	#stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #0b0d0b; }
+	#canvas { display: block; aspect-ratio: 4 / 3; image-rendering: pixelated; outline: none; background: #000; }
+	#cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 0 20px; }
+	#bar { width: 260px; height: 8px; border: 1px solid #4a4f42; }
+	#fill { height: 100%; width: 0; background: #7d8268; }
+	button { font: inherit; color: #d6d4c2; background: #1a1e18; border: 1px solid #5b604f; padding: 8px 22px; cursor: pointer; }
+	#play { font-size: 18px; }
+	footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 18px; padding: 8px 12px 10px; font-size: 12px; color: #83866f; }
+	footer b { color: #b9b9a3; font-weight: normal; }
+	#full { padding: 3px 12px; font-size: 12px; }
+	[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Monkey Game (early test)</h1>
+<div id="stage">
+	<canvas id="canvas" width="1280" height="960" tabindex="0"></canvas>
+	<div id="cover">
+		<div id="status">Loading</div>
+		<div id="bar"><div id="fill"></div></div>
+		<button id="play" type="button" hidden>Click to play</button>
+	</div>
+</div>
+<footer>
+	<span><b>WASD</b> move</span><span><b>Shift</b> sprint</span><span><b>Left click</b> light</span><span><b>Right click</b> heavy</span>
+	<span><b>Space</b> dodge</span><span><b>E</b> jump or climb</span><span><b>F</b> eat</span><span><b>Esc</b> or <b>P</b> pause</span>
+	<span><b>R</b> restart from checkpoint</span>
+	<button id="full" type="button">Fullscreen</button>
+</footer>
+<script>
+// Browsers may start audio suspended; any press on the page wakes it.
+(function () {
+	const Real = window.AudioContext || window.webkitAudioContext;
+	if (!Real) return;
+	const made = [];
+	window.AudioContext = class extends Real { constructor(o) { super(o); made.push(this); } };
+	for (const type of ['pointerdown', 'keydown']) {
+		addEventListener(type, () => made.forEach((c) => { if (c.state === 'suspended') c.resume(); }), true);
+	}
+})();
+</script>
+<script src="index.js"></script>
+<script>
+(function () {
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4871656,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const canvas = document.getElementById('canvas');
+	const stage = document.getElementById('stage');
+	const cover = document.getElementById('cover');
+	const status = document.getElementById('status');
+	const bar = document.getElementById('bar');
+	const play = document.getElementById('play');
+	let playing = false;
+
+	function say(text) { status.textContent = text; bar.hidden = true; play.hidden = true; }
+	function fit() {
+		const w = Math.min(stage.clientWidth, stage.clientHeight * 4 / 3);
+		canvas.style.width = Math.floor(w) + 'px';
+		canvas.style.height = Math.floor(w * 3 / 4) + 'px';
+	}
+	addEventListener('resize', fit);
+	document.addEventListener('fullscreenchange', () => { fit(); canvas.focus(); });
+	fit();
+
+	document.getElementById('full').addEventListener('click', () => {
+		if (document.fullscreenElement) document.exitFullscreen();
+		else stage.requestFullscreen().catch(() => {});
+		canvas.focus();
+	});
+
+	// While playing, game keys and buttons must not scroll, open menus or move focus.
+	const held = [' ', 'Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F1'];
+	addEventListener('keydown', (e) => { if (playing && held.includes(e.key)) e.preventDefault(); }, true);
+	addEventListener('contextmenu', (e) => { if (playing) e.preventDefault(); }, true);
+	addEventListener('wheel', (e) => { if (playing) e.preventDefault(); }, { passive: false });
+	stage.addEventListener('mousedown', (e) => { if (playing) { e.preventDefault(); canvas.focus(); } });
+
+	const ua = navigator.userAgent;
+	if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || !matchMedia('(any-pointer: fine)').matches) {
+		say('This game needs a computer with a keyboard and mouse.');
+		return;
+	}
+	if (!document.createElement('canvas').getContext('webgl2')) {
+		say('This browser has no WebGL2, which the game needs. Try a current Chrome, Firefox, Edge or Safari, with hardware acceleration on.');
+		return;
+	}
+
+	config.canvas = canvas;
+	config.canvasResizePolicy = 0;
+	config.onProgress = (done, total) => {
+		if (total > 0) document.getElementById('fill').style.width = Math.round(100 * done / total) + '%';
+	};
+	config.onExit = () => { playing = false; };
+	const engine = new Engine(config);
+	const pack = config.mainPack || config.executable + '.pck';
+	const fail = (err) => { cover.hidden = false; say('The game could not start. Reload the page to try again.'); console.error(err); };
+
+	Promise.all([engine.init(config.executable), engine.preloadFile(pack, pack)]).then(() => {
+		status.textContent = 'Ready';
+		bar.hidden = true;
+		play.hidden = false;
+		play.addEventListener('click', () => {
+			play.hidden = true;
+			status.textContent = 'Starting';
+			engine.start({ args: ['--main-pack', pack] }).then(() => {
+				cover.hidden = true;
+				playing = true;
+				canvas.focus();
+			}, fail);
+		}, { once: true });
+	}, fail);
+})();
+</script>
+</body>
+</html>
+
