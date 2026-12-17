@@ -35,6 +35,8 @@
 	footer b { color: #b9b9a3; font-weight: normal; }
 	#full { padding: 3px 12px; font-size: 12px; }
 	[hidden] { display: none !important; }
+	#fps { position: fixed; z-index: 9; left: env(safe-area-inset-left); top: env(safe-area-inset-top); margin: 0; padding: 6px 8px;
+		font: 15px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #fff; background: #000c; pointer-events: none; }
 	#wrap { flex: 1; min-height: 0; width: 100%; display: flex; }
 	.pad { display: none; position: relative; touch-action: none; }
 	/* Touch: controls live in the space round the picture, never over it. */
@@ -105,6 +107,7 @@
 	<button id="b-light" type="button" data-action="attack_light">light</button>
 </div>
 </div>
+<pre id="fps" hidden></pre>
 <footer>
 	<span><b>WASD</b> move</span><span><b>Shift</b> sprint</span><span><b>Left click</b> light</span><span><b>Right click</b> heavy</span>
 	<span><b>Space</b> dodge</span><span><b>E</b> jump or climb</span><span><b>F</b> eat</span><span><b>Esc</b> or <b>P</b> pause</span>
@@ -128,7 +131,7 @@
 // The big files are fetched here, so the page can say what is happening, notice a
 // silent connection and try again. The engine's own fetch then gets these bytes.
 (function () {
-	const SIZES = {"index.wasm": [14008040, 3060711, 1], "index.pck": [3111404, 2272470, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
+	const SIZES = {"index.wasm": [14008040, 3060711, 1], "index.pck": [3113984, 2274580, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -218,7 +221,7 @@
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3111404,"index.wasm":14008040},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3113984,"index.wasm":14008040},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -234,6 +237,27 @@
 	let tapped = false;
 	let ready = false;
 	function say(text) { status.textContent = text; note.textContent = ''; bar.hidden = true; play.hidden = true; }
+	// ?fps at the end of the address: a readout for a screenshot. Nothing is sent anywhere.
+	if (/[?&]fps\b/.test(location.search)) {
+		const box = document.getElementById('fps');
+		const gaps = [];
+		let hz = 0, last = 0;
+		// The screen's own rate, taken while the page is still quiet.
+		requestAnimationFrame(function tick(now) {
+			if (last) gaps.push(now - last);
+			last = now;
+			if (gaps.length < 40) return requestAnimationFrame(tick);
+			gaps.sort((a, b) => a - b);
+			hz = Math.round(1000 / gaps[gaps.length >> 2]);
+		});
+		box.hidden = false;
+		box.textContent = 'fps readout: waiting for the game';
+		window.showFps = (avg, worst, p95, script, step) => {
+			box.textContent = 'fps ' + avg.toFixed(0) + '  worst second ' + worst.toFixed(0) +
+				'\n95% of frames under ' + p95.toFixed(0) + ' ms\nscripts ' + script.toFixed(1) + ' ms' +
+				'\nscreen ' + (hz || '?') + ' Hz  step ' + step;
+		};
+	}
 	const wrap = document.getElementById('wrap');
 	const left = document.getElementById('left');
 	const base = document.getElementById('base');
