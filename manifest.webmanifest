@@ -1,0 +1,10 @@
+{
+	"name": "Monkey Game (early test)",
+	"short_name": "Monkey Game",
+	"start_url": "./",
+	"scope": "./",
+	"display": "standalone",
+	"background_color": "#0b0d0b",
+	"theme_color": "#0b0d0b",
+	"icons": [{ "src": "index.apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

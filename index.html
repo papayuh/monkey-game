@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Monkey Game">
+<meta name="theme-color" content="#0b0d0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png">
 <meta name="robots" content="noindex">
 <title>Monkey Game (early test)</title>
 <link rel="icon" href="data:,">
@@ -21,10 +28,55 @@
 	footer b { color: #b9b9a3; font-weight: normal; }
 	#full { padding: 3px 12px; font-size: 12px; }
 	[hidden] { display: none !important; }
+	#wrap { flex: 1; min-height: 0; width: 100%; display: flex; }
+	.pad { display: none; position: relative; touch-action: none; }
+	/* Touch: controls live in the space round the picture, never over it. */
+	html, body { overscroll-behavior: none; }
+	body.touch { position: fixed; inset: 0; box-sizing: border-box; height: auto; touch-action: none;
+		padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+		-webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+	body.touch h1, body.touch footer { display: none; }
+	body.touch .pad { display: block; }
+	body.touch #stage { flex: none; width: auto; }
+	body.touch #wrap { display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: 100%; align-items: stretch; }
+	body.touch #left { grid-column: 1; grid-row: 1; }
+	body.touch #stage { grid-column: 2; grid-row: 1; align-self: center; }
+	body.touch #right { grid-column: 3; grid-row: 1; }
+	@media (orientation: portrait) {
+		body.touch #wrap { grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; }
+		body.touch #stage { grid-column: 1 / 3; grid-row: 1; justify-self: center; }
+		body.touch #left { grid-column: 1; grid-row: 2; }
+		body.touch #right { grid-column: 2; grid-row: 2; }
+	}
+	.pad button { position: absolute; padding: 0; border-radius: 50%; touch-action: none; font-size: 12px; letter-spacing: .04em; background: #1a1e18e6; }
+	.pad button.down { background: #7d8268; color: #0b0d0b; transform: scale(.94); }
+	#b-light { width: 80px; height: 80px; right: 4px; bottom: 14px; font-size: 15px !important; }
+	#b-dodge { width: 62px; height: 62px; right: 88px; bottom: 10px; }
+	#b-heavy { width: 64px; height: 64px; right: 8px; bottom: 100px; }
+	#b-jump { width: 62px; height: 62px; right: 89px; bottom: 82px; }
+	#b-eat { width: 56px; height: 56px; right: 40px; bottom: 170px; }
+	#b-pause { width: 56px; height: 56px; right: 8px; top: 6px; }
+	#b-restart, #b-full { border-radius: 8px !important; min-height: 56px; }
+	#b-restart { right: 70px; top: 6px; width: 76px; line-height: 1.2; }
+	#b-full { left: 8px; top: 6px; width: 96px; }
+	@media (orientation: portrait) {
+		#b-light, #b-dodge, #b-heavy, #b-jump, #b-eat { translate: 0 min(0px, calc(-6vh)); }
+	}
+	#base, #knob { position: absolute; border-radius: 50%; pointer-events: none; }
+	#base { width: 112px; height: 112px; margin: -56px 0 0 -56px; border: 2px solid #5b604f; }
+	#knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; background: #7d8268; }
+	#base.sprint { border-color: #d6d4c2; }
+	#hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #5b604f; font-size: 12px; pointer-events: none; }
 </style>
 </head>
 <body>
 <h1>Monkey Game (early test)</h1>
+<div id="wrap">
+<div id="left" class="pad">
+	<div id="hint">move<br>push to the edge to sprint</div>
+	<div id="base" hidden></div><div id="knob" hidden></div>
+	<button id="b-full" type="button" hidden>full screen</button>
+</div>
 <div id="stage">
 	<canvas id="canvas" width="1280" height="960" tabindex="0"></canvas>
 	<div id="cover">
@@ -32,6 +84,16 @@
 		<div id="bar"><div id="fill"></div></div>
 		<button id="play" type="button" hidden>Click to play</button>
 	</div>
+</div>
+<div id="right" class="pad">
+	<button id="b-pause" type="button" data-action="pause" aria-label="Pause">II</button>
+	<button id="b-restart" type="button" hidden>restart</button>
+	<button id="b-eat" type="button" data-action="heal">eat</button>
+	<button id="b-heavy" type="button" data-action="attack_heavy">heavy</button>
+	<button id="b-jump" type="button" data-action="jump">jump</button>
+	<button id="b-dodge" type="button" data-action="dodge">dodge</button>
+	<button id="b-light" type="button" data-action="attack_light">light</button>
+</div>
 </div>
 <footer>
 	<span><b>WASD</b> move</span><span><b>Shift</b> sprint</span><span><b>Left click</b> light</span><span><b>Right click</b> heavy</span>
@@ -44,17 +106,17 @@
 (function () {
 	const Real = window.AudioContext || window.webkitAudioContext;
 	if (!Real) return;
-	const made = [];
+	const made = window.gameAudio = [];
 	window.AudioContext = class extends Real { constructor(o) { super(o); made.push(this); } };
 	for (const type of ['pointerdown', 'keydown']) {
-		addEventListener(type, () => made.forEach((c) => { if (c.state === 'suspended') c.resume(); }), true);
+		addEventListener(type, () => made.forEach((c) => { if (c.state !== 'running') c.resume(); }), true);
 	}
 })();
 </script>
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4657852,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4660328,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -64,11 +126,144 @@
 	let playing = false;
 
 	function say(text) { status.textContent = text; bar.hidden = true; play.hidden = true; }
+	const wrap = document.getElementById('wrap');
+	const left = document.getElementById('left');
+	const base = document.getElementById('base');
+	const knob = document.getElementById('knob');
+	const restart = document.getElementById('b-restart');
+	const fullTouch = document.getElementById('b-full');
+	const SIDE = 154, BELOW = 250, RADIUS = 56;
+	let touch = false;
+	let paused = false;
+	let chapter = '';
+
 	function fit() {
-		const w = Math.min(stage.clientWidth, stage.clientHeight * 4 / 3);
-		canvas.style.width = Math.floor(w) + 'px';
+		let w;
+		if (!touch) {
+			w = Math.min(stage.clientWidth, stage.clientHeight * 4 / 3);
+		} else if (innerHeight > innerWidth) {
+			w = Math.min(wrap.clientWidth, (wrap.clientHeight - BELOW) * 4 / 3);
+		} else {
+			w = Math.min(wrap.clientWidth - 2 * SIDE, wrap.clientHeight * 4 / 3);
+		}
+		w = Math.floor(w);
+		canvas.style.width = w + 'px';
 		canvas.style.height = Math.floor(w * 3 / 4) + 'px';
+		stage.style.width = touch ? w + 'px' : '';
+		stage.style.height = touch ? Math.floor(w * 3 / 4) + 'px' : '';
 	}
+	const command = (c) => { if (window.godotCmd) window.godotCmd(c); };
+	const press = (action, strength) => { if (window.godotInput) window.godotInput(action, strength); };
+
+	// Every held control, by pointer, so several fingers work at once.
+	const fingers = new Map();
+	let stick = null;
+	function axes(x, y) {
+		const to = { move_left: -x, move_right: x, move_up: -y, move_down: y };
+		for (const action in to) {
+			const v = Math.max(0, Math.min(1, to[action]));
+			if (v !== stick.sent[action]) { press(action, v); stick.sent[action] = v; }
+		}
+	}
+	function steer(e) {
+		let x = (e.clientX - stick.x) / RADIUS, y = (e.clientY - stick.y) / RADIUS;
+		const far = Math.hypot(x, y);
+		if (far > 1) { x /= far; y /= far; }
+		knob.style.left = (stick.px + x * RADIUS) + 'px';
+		knob.style.top = (stick.py + y * RADIUS) + 'px';
+		const run = far >= 1;
+		if (run !== stick.run) { press('sprint', run ? 1 : 0); stick.run = run; base.classList.toggle('sprint', run); }
+		axes(far < 0.18 ? 0 : x, far < 0.18 ? 0 : y);
+	}
+	function dropStick() {
+		if (!stick) return;
+		axes(0, 0);
+		if (stick.run) press('sprint', 0);
+		stick = null;
+		base.hidden = knob.hidden = true;
+		base.classList.remove('sprint');
+	}
+	function dropAll() {
+		dropStick();
+		for (const b of fingers.values()) { b.classList.remove('down'); press(b.dataset.action, 0); }
+		fingers.clear();
+	}
+	const capture = (el, id) => { try { el.setPointerCapture(id); } catch (_) {} };
+	left.addEventListener('pointerdown', (e) => {
+		if (e.pointerType === 'mouse' || stick || e.target === fullTouch) return;
+		e.preventDefault();
+		capture(left, e.pointerId);
+		const box = left.getBoundingClientRect();
+		stick = { id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX - box.left, py: e.clientY - box.top, sent: {}, run: false };
+		base.style.left = stick.px + 'px';
+		base.style.top = stick.py + 'px';
+		base.hidden = knob.hidden = false;
+		steer(e);
+	});
+	left.addEventListener('pointermove', (e) => { if (stick && e.pointerId === stick.id) steer(e); });
+	for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+		left.addEventListener(type, (e) => { if (stick && e.pointerId === stick.id) dropStick(); });
+	}
+	for (const b of document.querySelectorAll('.pad button[data-action]')) {
+		b.addEventListener('pointerdown', (e) => {
+			e.preventDefault();
+			capture(b, e.pointerId);
+			fingers.set(e.pointerId, b);
+			b.classList.add('down');
+			press(b.dataset.action, 1);
+		});
+		const up = (e) => {
+			if (fingers.get(e.pointerId) !== b) return;
+			fingers.delete(e.pointerId);
+			b.classList.remove('down');
+			press(b.dataset.action, 0);
+		};
+		for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, up);
+	}
+	restart.addEventListener('click', () => command('restart'));
+	// The title and the end card wait for a tap on the picture.
+	stage.addEventListener('pointerdown', (e) => {
+		if (!playing || e.pointerType === 'mouse') return;
+		if (chapter === 'title') { press('jump', 1); setTimeout(() => press('jump', 0), 80); }
+	});
+
+	function show() {
+		restart.hidden = !(paused || chapter === 'end');
+		restart.textContent = chapter === 'end' ? 'begin again' : 'restart';
+	}
+	window.onGameState = (p, s) => { paused = p; chapter = s; show(); };
+	function setTouch(on) {
+		if (on === touch) return;
+		if (!on) dropAll();
+		touch = on;
+		document.body.classList.toggle('touch', on);
+		play.textContent = on ? 'Tap to play' : 'Click to play';
+		command(on ? 'touch_on' : 'touch_off');
+		fit();
+	}
+	addEventListener('pointerdown', (e) => setTouch(e.pointerType !== 'mouse'), true);
+	addEventListener('keydown', () => setTouch(false), true);
+
+	// A phone browser must not zoom, scroll, select or open menus under a thumb.
+	for (const type of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'selectstart']) {
+		document.addEventListener(type, (e) => { if (touch) e.preventDefault(); }, { passive: false });
+	}
+	document.addEventListener('contextmenu', (e) => { if (touch) e.preventDefault(); });
+
+	// Away from the tab: let go, pause and fall silent.
+	document.addEventListener('visibilitychange', () => {
+		if (!playing) return;
+		if (document.hidden) {
+			dropAll();
+			command('hide');
+			(window.gameAudio || []).forEach((c) => c.suspend());
+		} else {
+			(window.gameAudio || []).forEach((c) => c.resume());
+			fit();
+		}
+	});
+	addEventListener('blur', dropAll);
+	addEventListener('orientationchange', () => { dropAll(); setTimeout(fit, 300); });
 	addEventListener('resize', fit);
 	document.addEventListener('fullscreenchange', () => { fit(); canvas.focus(); });
 	fit();
@@ -86,16 +281,21 @@
 	addEventListener('wheel', (e) => { if (playing) e.preventDefault(); }, { passive: false });
 	stage.addEventListener('mousedown', (e) => { if (playing) { e.preventDefault(); canvas.focus(); } });
 
-	const ua = navigator.userAgent;
-	if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua) || !matchMedia('(any-pointer: fine)').matches) {
-		say('This game needs a computer with a keyboard and mouse.');
-		return;
-	}
+	// iPhone pages have no full screen; offer the button only where it works.
+	const canFull = !!stage.requestFullscreen && document.fullscreenEnabled;
+	document.getElementById('full').hidden = fullTouch.hidden = !canFull;
+	fullTouch.addEventListener('click', () => {
+		if (document.fullscreenElement) document.exitFullscreen();
+		else document.documentElement.requestFullscreen().catch(() => {});
+	});
+	const phone = matchMedia('(any-pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+	if (phone) setTouch(true);
 	if (!document.createElement('canvas').getContext('webgl2')) {
 		say('This browser has no WebGL2, which the game needs. Try a current Chrome, Firefox, Edge or Safari, with hardware acceleration on.');
 		return;
 	}
 
+	if (phone) { canvas.width = 640; canvas.height = 480; } // fewer pixels to fill
 	config.canvas = canvas;
 	config.canvasResizePolicy = 0;
 	config.onProgress = (done, total) => {
@@ -116,6 +316,7 @@
 			engine.start({ args: ['--main-pack', pack] }).then(() => {
 				cover.hidden = true;
 				playing = true;
+				if (touch) command('touch_on');
 				canvas.focus();
 			}, fail);
 		}, { once: true });
