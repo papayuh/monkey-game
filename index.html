@@ -13,6 +13,9 @@
 <meta name="robots" content="noindex">
 <title>Monkey Game (early test)</title>
 <link rel="icon" href="data:,">
+<!-- Start the two big downloads before anything else on the page is read. -->
+<link rel="preload" href="index.wasm" as="fetch" type="application/wasm" crossorigin="anonymous">
+<link rel="preload" href="index.pck" as="fetch" crossorigin="anonymous">
 <style>
 	html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d0b; color: #a9aa97; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
 	body { display: flex; flex-direction: column; align-items: center; }
@@ -20,6 +23,9 @@
 	#stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #0b0d0b; }
 	#canvas { display: block; aspect-ratio: 4 / 3; image-rendering: pixelated; outline: none; background: #000; }
 	#cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 0 20px; }
+	#poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: -1; opacity: .45; }
+	#cover { z-index: 1; isolation: isolate; background: #0b0d0b; }
+	#note { min-height: 1.5em; color: #83866f; font-size: 12px; }
 	#bar { width: 260px; height: 8px; border: 1px solid #4a4f42; }
 	#fill { height: 100%; width: 0; background: #7d8268; }
 	button { font: inherit; color: #d6d4c2; background: #1a1e18; border: 1px solid #5b604f; padding: 8px 22px; cursor: pointer; }
@@ -80,9 +86,12 @@
 <div id="stage">
 	<canvas id="canvas" width="1280" height="960" tabindex="0"></canvas>
 	<div id="cover">
-		<div id="status">Loading</div>
+		<img id="poster" src="title.jpg" alt="">
+		<div id="status">Downloading the game</div>
 		<div id="bar"><div id="fill"></div></div>
-		<button id="play" type="button" hidden>Click to play</button>
+		<div id="note"></div>
+		<button id="play" type="button">Click to play</button>
+		<button id="retry" type="button" hidden>Retry</button>
 	</div>
 </div>
 <div id="right" class="pad">
@@ -113,10 +122,95 @@
 	}
 })();
 </script>
+<script>
+// The big files are fetched here, so the page can say what is happening, notice a
+// silent connection and try again. The engine's own fetch then gets these bytes.
+(function () {
+	const SIZES = {"index.wasm": [14008040, 4346772], "index.pck": [3110988, 3110988]}; // name: [bytes, bytes as sent], filled in by ./build
+	const real = window.fetch.bind(window);
+	const files = {};
+	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
+	const changed = () => { if (window.loader.onchange) window.loader.onchange(); };
+	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+	async function once(name, file) {
+		const stop = new AbortController();
+		let last = performance.now();
+		const watch = setInterval(() => {
+			const silent = performance.now() - last;
+			if ((silent > 10000) !== file.quiet) { file.quiet = silent > 10000; tally(); }
+			if (silent > 45000) stop.abort();
+		}, 500);
+		try {
+			const res = await real(name, { signal: stop.signal });
+			if (!res.ok) throw new Error(name + ' ' + res.status);
+			const reader = res.body.getReader();
+			const parts = [];
+			file.got = 0;
+			for (;;) {
+				const { done, value } = await reader.read();
+				if (done) break;
+				last = performance.now();
+				parts.push(value);
+				file.got += value.length;
+				tally();
+			}
+			if (file.raw && file.got < file.raw) throw new Error(name + ' cut short');
+			return new Blob(parts);
+		} finally {
+			clearInterval(watch);
+			file.quiet = false;
+		}
+	}
+	async function get(name, file) {
+		for (let go = 0; go <= 3; go++) {
+			file.attempt = go;
+			try { return await once(name, file); } catch (err) {
+				console.warn(String(err));
+				file.got = 0;
+				tally();
+				if (go < 3) await sleep(1000 * (go + 1));
+			}
+		}
+		throw new Error(name);
+	}
+	function tally() {
+		const all = Object.values(files);
+		const l = window.loader;
+		l.total = all.reduce((t, f) => t + f.sent, 0);
+		l.done = all.reduce((t, f) => t + (f.raw ? Math.min(1, f.got / f.raw) * f.sent : 0), 0);
+		l.quiet = all.some((f) => f.quiet);
+		l.attempt = Math.max(...all.map((f) => (f.blob ? 0 : f.attempt)));
+		changed();
+	}
+	window.loadFiles = function () {
+		window.loader.failed = false;
+		return Promise.all(Object.entries(files).map(([name, file]) => {
+			if (!file.blob) {
+				file.blob = get(name, file).then((b) => { file.body = b; return b; }, (err) => { file.blob = null; window.loader.failed = true; changed(); throw err; });
+			}
+			return file.blob;
+		}));
+	};
+	for (const name of ['index.wasm', 'index.pck']) {
+		const [raw, sent] = SIZES[name] || [0, 0];
+		files[name] = { raw, sent, got: 0, attempt: 0, quiet: false, blob: null };
+	}
+	window.fetch = function (input, init) {
+		const name = String(input.url || input).split('?')[0].split('/').pop();
+		const file = files[name];
+		if (file && file.body) {
+			return Promise.resolve(new Response(file.body, { headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
+		}
+		return real(input, init);
+	};
+	tally();
+	window.loadFiles().catch(() => {});
+})();
+</script>
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4660328,"index.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3110988,"index.wasm":14008040},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -125,7 +219,13 @@
 	const play = document.getElementById('play');
 	let playing = false;
 
-	function say(text) { status.textContent = text; bar.hidden = true; play.hidden = true; }
+	const note = document.getElementById('note');
+	const retry = document.getElementById('retry');
+	const poster = document.getElementById('poster');
+	const fill = document.getElementById('fill');
+	let tapped = false;
+	let ready = false;
+	function say(text) { status.textContent = text; note.textContent = ''; bar.hidden = true; play.hidden = true; }
 	const wrap = document.getElementById('wrap');
 	const left = document.getElementById('left');
 	const base = document.getElementById('base');
@@ -298,29 +398,68 @@
 	if (phone) { canvas.width = 640; canvas.height = 480; } // fewer pixels to fill
 	config.canvas = canvas;
 	config.canvasResizePolicy = 0;
-	config.onProgress = (done, total) => {
-		if (total > 0) document.getElementById('fill').style.width = Math.round(100 * done / total) + '%';
-	};
+	config.focusCanvas = false;
 	config.onExit = () => { playing = false; };
 	const engine = new Engine(config);
 	const pack = config.mainPack || config.executable + '.pck';
 	const fail = (err) => { cover.hidden = false; say('The game could not start. Reload the page to try again.'); console.error(err); };
+	const mb = (n) => (n / 1048576).toFixed(1);
 
-	Promise.all([engine.init(config.executable), engine.preloadFile(pack, pack)]).then(() => {
-		status.textContent = 'Ready';
-		bar.hidden = true;
-		play.hidden = false;
-		play.addEventListener('click', () => {
-			play.hidden = true;
+	// Tapping early is fine: it wakes the sound, and the game appears when ready.
+	function reveal() {
+		if (!ready || !tapped) return;
+		cover.hidden = true;
+		playing = true;
+		if (touch) command('touch_on');
+		canvas.focus();
+		window.playingAt = performance.now();
+	}
+	play.addEventListener('click', () => {
+		tapped = true;
+		play.hidden = true;
+		if (!ready) note.textContent = 'It will start by itself.';
+		reveal();
+	});
+
+	let stage_ = 'download';
+	window.loader.onchange = () => {
+		const l = window.loader;
+		if (stage_ !== 'download') return;
+		if (l.failed) {
+			status.textContent = 'The download failed.';
+			note.textContent = 'Check the connection.';
+			retry.hidden = false;
+			return;
+		}
+		if (l.total) {
+			status.textContent = 'Downloading ' + mb(l.done) + ' of ' + mb(l.total) + ' MB';
+			fill.style.width = Math.round(100 * l.done / l.total) + '%';
+		}
+		note.textContent = l.quiet ? 'Slow connection, still trying' : l.attempt ? 'Trying again (' + l.attempt + ' of 3)' : tapped ? 'It will start by itself.' : '';
+	};
+	function run() {
+		window.loadFiles().then(([, data]) => {
+			stage_ = 'prepare';
+			status.textContent = 'Preparing the game';
+			note.textContent = tapped ? 'It will start by itself.' : '';
+			fill.style.width = '100%';
+			return data.arrayBuffer().then((buffer) => engine.init(config.executable).then(() => engine.preloadFile(buffer, pack)));
+		}).then(() => {
 			status.textContent = 'Starting';
-			engine.start({ args: ['--main-pack', pack] }).then(() => {
-				cover.hidden = true;
-				playing = true;
-				if (touch) command('touch_on');
-				canvas.focus();
-			}, fail);
-		}, { once: true });
-	}, fail);
+			// Start behind the cover, so the tap shows a moving picture at once.
+			return engine.start({ args: ['--main-pack', pack] });
+		}).then(() => {
+			ready = true;
+			window.readyAt = performance.now();
+			status.textContent = 'Ready';
+			note.textContent = '';
+			bar.hidden = true;
+			reveal();
+		}).catch((err) => { if (!window.loader.failed) fail(err); });
+	}
+	retry.addEventListener('click', () => { retry.hidden = true; stage_ = 'download'; run(); });
+	window.loader.onchange();
+	run();
 })();
 </script>
 </body>
