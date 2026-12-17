@@ -154,10 +154,37 @@ window.codeSpeed = function () {
 </script>
 <script src="brotli.js"></script>
 <script>
+	// Even frames: every screen refresh up to 90 Hz, every second one from 100 Hz up
+	// (every third at 240), always in the same rhythm. Judged by the time since the
+	// last frame shown, so a screen that changes its rate mid-game is handled too.
+	const pace = (() => {
+		const native = window.requestAnimationFrame.bind(window);
+		let shown = -1000;
+		window.requestAnimationFrame = (run) => native(function tick(now) {
+			if (now !== shown && now - shown < 10.2) return native(tick);
+			shown = now;
+			run(now);
+		});
+		// The screen's own rate, taken while the page is still quiet.
+		const rate = { screen: 0 };
+		const gaps = [];
+		let last = 0;
+		native(function measure(now) {
+			if (last) gaps.push(now - last);
+			last = now;
+			if (gaps.length < 30) return native(measure);
+			gaps.sort((a, b) => a - b);
+			rate.screen = Math.round(1000 / gaps[gaps.length >> 2]);
+		});
+		// Frames a second the game gets on this screen.
+		rate.game = () => !rate.screen ? 60 : rate.screen / Math.max(1, Math.ceil(10.2 * rate.screen / 1000 - 0.05));
+		window.gameRate = rate.game;
+		return rate;
+	})();
 // The big files are fetched here, so the page can say what is happening, notice a
 // silent connection and try again. The engine's own fetch then gets these bytes.
 (function () {
-	const SIZES = {"index.wasm": [14008040, 3060711, 1], "index.pck": [3114016, 2274954, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
+	const SIZES = {"index.wasm": [14008014, 3059891, 1], "index.pck": [3115536, 2276823, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -247,7 +274,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3114016,"index.wasm":14008040},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3115536,"index.wasm":14008014},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -288,16 +315,6 @@ window.codeSpeed = function () {
 	// ?fps at the end of the address: a readout for a screenshot. Nothing is sent anywhere.
 	if (/[?&]fps\b/.test(location.search)) {
 		const box = document.getElementById('fps');
-		const gaps = [];
-		let hz = 0, last = 0;
-		// The screen's own rate, taken while the page is still quiet.
-		requestAnimationFrame(function tick(now) {
-			if (last) gaps.push(now - last);
-			last = now;
-			if (gaps.length < 40) return requestAnimationFrame(tick);
-			gaps.sort((a, b) => a - b);
-			hz = Math.round(1000 / gaps[gaps.length >> 2]);
-		});
 		// What runs the game: browser, graphics chip, and whether code is compiled.
 		let browser = (navigator.userAgent.match(/(Firefox|Edg|Chrome|Version)\/[\d.]+/) || [navigator.userAgent])[0];
 		const data = navigator.userAgentData;
@@ -322,11 +339,11 @@ window.codeSpeed = function () {
 		const waiting = () => { if (!started) box.textContent = 'fps readout: waiting for the game' + about(); };
 		box.hidden = false;
 		waiting();
-		window.showFps = (avg, worst, p95, script, step) => {
+		window.showFps = (avg, worst, p95, script, step, uneven) => {
 			started = true;
 			box.textContent = 'fps ' + avg.toFixed(0) + '  worst second ' + worst.toFixed(0) +
-				'\n95% of frames under ' + p95.toFixed(0) + ' ms\nscripts ' + script.toFixed(1) + ' ms' +
-				'\nscreen ' + (hz || '?') + ' Hz  step ' + step + about();
+				'\n95% of frames under ' + p95.toFixed(0) + ' ms\nuneven gaps ' + uneven.toFixed(0) + '%\nscripts ' + script.toFixed(1) + ' ms' +
+				'\nscreen ' + (pace.screen || '?') + ' Hz  step ' + step + about();
 		};
 	}
 	const wrap = document.getElementById('wrap');
@@ -555,7 +572,8 @@ window.codeSpeed = function () {
 		}).then(() => {
 			status.textContent = 'Starting';
 			// Start behind the cover, so the tap shows a moving picture at once.
-			return engine.start({ args: ['--main-pack', pack] });
+			// The page paces the frames (above); the engine's own cap made them uneven.
+			return engine.start({ args: ['--main-pack', pack, '--max-fps', '0'] });
 		}).then(() => {
 			ready = true;
 			window.readyAt = performance.now();
