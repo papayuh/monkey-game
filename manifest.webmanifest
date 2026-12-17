@@ -1,10 +1,10 @@
 {
-	"name": "Monkey Game (early test)",
-	"short_name": "Monkey Game",
+	"name": "DEVOL",
+	"short_name": "DEVOL",
 	"start_url": "./",
 	"scope": "./",
 	"display": "standalone",
-	"background_color": "#0b0d0b",
-	"theme_color": "#0b0d0b",
+	"background_color": "#050403",
+	"theme_color": "#050403",
 	"icons": [{ "src": "index.apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
 }
