@@ -27,6 +27,8 @@
 	#cover { background: #0b0d0b; gap: 6px; overflow: hidden; padding: 0 8px; }
 	#cover button { padding: 5px 22px; flex: none; }
 	#note { min-height: 1.5em; color: #83866f; font-size: 12px; }
+	#slow { max-width: 46em; color: #e0b050; font-size: 12px; line-height: 1.35; margin-bottom: 4px; }
+	#cover.slow #poster { display: none; }
 	#bar { width: min(260px, 100%); height: 8px; border: 1px solid #4a4f42; }
 	#fill { height: 100%; width: 0; background: #7d8268; }
 	button { font: inherit; color: #d6d4c2; background: #1a1e18; border: 1px solid #5b604f; padding: 8px 22px; cursor: pointer; }
@@ -36,7 +38,8 @@
 	#full { padding: 3px 12px; font-size: 12px; }
 	[hidden] { display: none !important; }
 	#fps { position: fixed; z-index: 9; left: env(safe-area-inset-left); top: env(safe-area-inset-top); margin: 0; padding: 6px 8px;
-		font: 15px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #fff; background: #000c; pointer-events: none; }
+		font: 15px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #fff; background: #000c; pointer-events: none;
+		max-width: 92vw; white-space: pre-wrap; overflow-wrap: anywhere; }
 	#wrap { flex: 1; min-height: 0; width: 100%; display: flex; }
 	.pad { display: none; position: relative; touch-action: none; }
 	/* Touch: controls live in the space round the picture, never over it. */
@@ -56,6 +59,8 @@
 		body.touch #stage { grid-column: 1 / 3; grid-row: 1; justify-self: center; }
 		body.touch #left { grid-column: 1; grid-row: 2; }
 		body.touch #right { grid-column: 2; grid-row: 2; }
+		/* Under the picture, where nothing is, so a screenshot shows both. */
+		body.touch #fps { top: calc(env(safe-area-inset-top) + 75vw + 76px); font-size: 12px; background: none; }
 	}
 	.pad button { position: absolute; padding: 0; border-radius: 50%; touch-action: none; font-size: 12px; letter-spacing: .04em; background: #1a1e18e6; }
 	.pad button.down { background: #7d8268; color: #0b0d0b; transform: scale(.94); }
@@ -93,6 +98,7 @@
 		<div id="status">Downloading the game</div>
 		<div id="bar"><div id="fill"></div></div>
 		<div id="note"></div>
+		<div id="slow" hidden></div>
 		<button id="play" type="button">Click to play</button>
 		<button id="retry" type="button" hidden>Retry</button>
 	</div>
@@ -126,12 +132,32 @@
 	}
 })();
 </script>
+<script>
+// How fast does this browser run WebAssembly? A small loop is timed against JSON.parse,
+// which is the browser's own code, so a slow phone does not look like a slow browser.
+// With a JIT compiler: 0.2 to 2.5. Interpreted (JIT off): 11 and more. About 25 ms.
+window.codeSpeed = function () {
+	const f = new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('AGFzbQEAAAABBgFgAX8BfwMCAQAHBQEBZgAACkYBRAEEfwNAIAEgAHNBB2ohASACQdsAcyAAayECIAMgAHJBA2ohAyAEQQF0IABzIQQgAEEBayIADQALIAEgAmogAyAEamoL'), (c) => c.charCodeAt(0)))).exports.f;
+	const text = JSON.stringify(Array.from({ length: 800 }, (_, i) => i * 7919 % 10007));
+	const cost = (work, size) => {
+		let best = Infinity;
+		for (let go = 0; go < 2; go++) {
+			const from = performance.now(); let n = 0, now;
+			do { work(); n++; now = performance.now(); } while (now - from < 6);
+			best = Math.min(best, (now - from) / n / size);
+		}
+		return best;
+	};
+	const w = cost(() => f(1000), 1000), j = cost(() => JSON.parse(text), text.length);
+	return w / j;
+};
+</script>
 <script src="brotli.js"></script>
 <script>
 // The big files are fetched here, so the page can say what is happening, notice a
 // silent connection and try again. The engine's own fetch then gets these bytes.
 (function () {
-	const SIZES = {"index.wasm": [14008040, 3060711, 1], "index.pck": [3113984, 2274580, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
+	const SIZES = {"index.wasm": [14008040, 3060711, 1], "index.pck": [3114016, 2274954, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -221,7 +247,7 @@
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3113984,"index.wasm":14008040},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3114016,"index.wasm":14008040},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -237,6 +263,28 @@
 	let tapped = false;
 	let ready = false;
 	function say(text) { status.textContent = text; note.textContent = ''; bar.hidden = true; play.hidden = true; }
+	// With the JIT off (Vanadium's default) the game runs in an interpreter, many times slower.
+	const SLOW = 5;
+	let speed = 0;
+	const isSlow = () => speed > SLOW;
+	const howTo = /Android/.test(navigator.userAgent)
+		? 'In Vanadium: tap the icon left of the address, turn on JavaScript JIT for this site, then reload. In another browser, look for the JavaScript optimizer in the site settings.'
+		: 'Turn the JavaScript optimizer (JIT) on for this site in the browser\'s settings, or use another browser, then reload.';
+	function checkSpeed() {
+		if (typeof WebAssembly === 'undefined') return;
+		try { speed = codeSpeed(); } catch (_) { return; }
+		if (!isSlow()) return;
+		// Once more, when the page is quieter, before saying anything.
+		setTimeout(() => {
+			speed = Math.min(speed, codeSpeed());
+			if (!isSlow()) return;
+			const slow = document.getElementById('slow');
+			slow.textContent = 'This browser is running the game in slow mode (its JavaScript optimizer is off). ' + howTo;
+			slow.hidden = false;
+			cover.classList.add('slow');
+		}, 400);
+	}
+	checkSpeed();
 	// ?fps at the end of the address: a readout for a screenshot. Nothing is sent anywhere.
 	if (/[?&]fps\b/.test(location.search)) {
 		const box = document.getElementById('fps');
@@ -250,12 +298,35 @@
 			gaps.sort((a, b) => a - b);
 			hz = Math.round(1000 / gaps[gaps.length >> 2]);
 		});
+		// What runs the game: browser, graphics chip, and whether code is compiled.
+		let browser = (navigator.userAgent.match(/(Firefox|Edg|Chrome|Version)\/[\d.]+/) || [navigator.userAgent])[0];
+		const data = navigator.userAgentData;
+		if (data && data.getHighEntropyValues) {
+			data.getHighEntropyValues(['fullVersionList', 'platformVersion', 'model']).then((v) => {
+				const names = (v.fullVersionList || data.brands).filter((b) => !/not.?a.?brand/i.test(b.brand.replace(/[^a-z]/gi, ' ')));
+				browser = names.map((b) => b.brand + ' ' + b.version).join(', ') + '\n' + [data.platform, v.platformVersion, v.model].filter(Boolean).join(' ');
+				waiting();
+			}).catch(() => {});
+		}
+		let chip = 'no WebGL2';
+		try {
+			const gl = document.createElement('canvas').getContext('webgl2');
+			const info = gl.getExtension('WEBGL_debug_renderer_info');
+			chip = info ? gl.getParameter(info.UNMASKED_VENDOR_WEBGL) + ' / ' + gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
+				: 'hidden (' + gl.getParameter(gl.RENDERER) + ')';
+			gl.getExtension('WEBGL_lose_context').loseContext();
+		} catch (_) {}
+		const about = () => '\ncode speed ' + (speed ? speed.toFixed(1) + (isSlow() ? ' SLOW MODE, JIT off' : ' ok (over ' + SLOW + ' is slow)') : 'unknown') +
+			'\npixels ' + devicePixelRatio.toFixed(2) + '  canvas ' + canvas.width + 'x' + canvas.height + '\n' + browser + '\n' + chip;
+		let started = false;
+		const waiting = () => { if (!started) box.textContent = 'fps readout: waiting for the game' + about(); };
 		box.hidden = false;
-		box.textContent = 'fps readout: waiting for the game';
+		waiting();
 		window.showFps = (avg, worst, p95, script, step) => {
+			started = true;
 			box.textContent = 'fps ' + avg.toFixed(0) + '  worst second ' + worst.toFixed(0) +
 				'\n95% of frames under ' + p95.toFixed(0) + ' ms\nscripts ' + script.toFixed(1) + ' ms' +
-				'\nscreen ' + (hz || '?') + ' Hz  step ' + step;
+				'\nscreen ' + (hz || '?') + ' Hz  step ' + step + about();
 		};
 	}
 	const wrap = document.getElementById('wrap');
@@ -424,6 +495,11 @@
 	if (phone) setTouch(true);
 	if (!document.createElement('canvas').getContext('webgl2')) {
 		say('This browser has no WebGL2, which the game needs. Try a current Chrome, Firefox, Edge or Safari, with hardware acceleration on.');
+		return;
+	}
+
+	if (typeof WebAssembly === 'undefined') {
+		say('This browser has WebAssembly turned off, which the game needs. ' + howTo);
 		return;
 	}
 
