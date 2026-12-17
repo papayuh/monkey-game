@@ -13,9 +13,8 @@
 <meta name="robots" content="noindex">
 <title>Monkey Game (early test)</title>
 <link rel="icon" href="data:,">
-<!-- Start the two big downloads before anything else on the page is read. -->
-<link rel="preload" href="index.wasm" as="fetch" type="application/wasm" crossorigin="anonymous">
-<link rel="preload" href="index.pck" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="index.wasm.bin" as="fetch" crossorigin="anonymous">
+<link rel="preload" href="index.pck.bin" as="fetch" crossorigin="anonymous">
 <style>
 	html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0d0b; color: #a9aa97; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }
 	body { display: flex; flex-direction: column; align-items: center; }
@@ -23,10 +22,12 @@
 	#stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #0b0d0b; }
 	#canvas { display: block; aspect-ratio: 4 / 3; image-rendering: pixelated; outline: none; background: #000; }
 	#cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 0 20px; }
-	#poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; z-index: -1; opacity: .45; }
-	#cover { z-index: 1; isolation: isolate; background: #0b0d0b; }
+	/* The title on top, progress and button under it, never across it. */
+	#poster { flex: 0 1 auto; min-height: 0; width: min(100%, 480px); max-height: 46%; object-fit: contain; opacity: .8; }
+	#cover { background: #0b0d0b; gap: 6px; overflow: hidden; padding: 0 8px; }
+	#cover button { padding: 5px 22px; flex: none; }
 	#note { min-height: 1.5em; color: #83866f; font-size: 12px; }
-	#bar { width: 260px; height: 8px; border: 1px solid #4a4f42; }
+	#bar { width: min(260px, 100%); height: 8px; border: 1px solid #4a4f42; }
 	#fill { height: 100%; width: 0; background: #7d8268; }
 	button { font: inherit; color: #d6d4c2; background: #1a1e18; border: 1px solid #5b604f; padding: 8px 22px; cursor: pointer; }
 	#play { font-size: 18px; }
@@ -122,16 +123,22 @@
 	}
 })();
 </script>
+<script src="brotli.js"></script>
 <script>
 // The big files are fetched here, so the page can say what is happening, notice a
 // silent connection and try again. The engine's own fetch then gets these bytes.
 (function () {
-	const SIZES = {"index.wasm": [14008040, 4346772], "index.pck": [3110988, 3110988]}; // name: [bytes, bytes as sent], filled in by ./build
+	const SIZES = {"index.wasm": [14008040, 3060711, 1], "index.pck": [3111404, 2272470, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
 	const changed = () => { if (window.loader.onchange) window.loader.onchange(); };
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+	// ./build ships the big files Brotli-packed (about a quarter smaller than gzip).
+	async function unpack(packed) {
+		try { return await new Response(packed.stream().pipeThrough(new DecompressionStream('brotli'))).blob(); }
+		catch (_) { return new Blob([BrotliDecode(new Int8Array(await packed.arrayBuffer()))]); }
+	}
 	async function once(name, file) {
 		const stop = new AbortController();
 		let last = performance.now();
@@ -141,7 +148,7 @@
 			if (silent > 45000) stop.abort();
 		}, 500);
 		try {
-			const res = await real(name, { signal: stop.signal });
+			const res = await real(file.br ? name + '.bin' : name, { signal: stop.signal });
 			if (!res.ok) throw new Error(name + ' ' + res.status);
 			const reader = res.body.getReader();
 			const parts = [];
@@ -154,8 +161,9 @@
 				file.got += value.length;
 				tally();
 			}
-			if (file.raw && file.got < file.raw) throw new Error(name + ' cut short');
-			return new Blob(parts);
+			const want = file.br ? file.sent : file.raw;
+			if (want && file.got < want) throw new Error(name + ' cut short');
+			return file.br ? await unpack(new Blob(parts)) : new Blob(parts);
 		} finally {
 			clearInterval(watch);
 			file.quiet = false;
@@ -177,7 +185,7 @@
 		const all = Object.values(files);
 		const l = window.loader;
 		l.total = all.reduce((t, f) => t + f.sent, 0);
-		l.done = all.reduce((t, f) => t + (f.raw ? Math.min(1, f.got / f.raw) * f.sent : 0), 0);
+		l.done = all.reduce((t, f) => t + (f.raw ? Math.min(1, f.got / (f.br ? f.sent : f.raw)) * f.sent : 0), 0);
 		l.quiet = all.some((f) => f.quiet);
 		l.attempt = Math.max(...all.map((f) => (f.blob ? 0 : f.attempt)));
 		changed();
@@ -192,8 +200,8 @@
 		}));
 	};
 	for (const name of ['index.wasm', 'index.pck']) {
-		const [raw, sent] = SIZES[name] || [0, 0];
-		files[name] = { raw, sent, got: 0, attempt: 0, quiet: false, blob: null };
+		const [raw, sent, br] = SIZES[name] || [0, 0, 0];
+		files[name] = { raw, sent, br, got: 0, attempt: 0, quiet: false, blob: null };
 	}
 	window.fetch = function (input, init) {
 		const name = String(input.url || input).split('?')[0].split('/').pop();
@@ -210,7 +218,7 @@
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3110988,"index.wasm":14008040},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3111404,"index.wasm":14008040},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
