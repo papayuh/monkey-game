@@ -68,9 +68,8 @@
 	#left.hint::after { content: ''; position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px;
 		border: 2px solid #4a3020; border-radius: 50%; pointer-events: none; animation: hint-pulse 1.2s ease-in-out infinite; }
 	#b-light { width: 80px; height: 80px; right: 4px; bottom: 14px; font-size: 15px !important; }
-	#b-dodge { width: 62px; height: 62px; right: 88px; bottom: 10px; }
+	#b-act { width: 62px; height: 62px; right: 89px; bottom: 46px; font-size: 13px !important; }
 	#b-heavy { width: 64px; height: 64px; right: 8px; bottom: 100px; }
-	#b-jump { width: 62px; height: 62px; right: 89px; bottom: 82px; }
 	#b-eat { width: 56px; height: 56px; right: 40px; bottom: 170px; }
 	#b-special { width: 62px; height: 62px; right: 108px; bottom: 156px; }
 	#b-next { width: 44px; height: 44px; right: 117px; bottom: 222px; font-size: 11px !important; }
@@ -82,7 +81,7 @@
 	#b-full { left: 8px; top: 6px; width: 96px; }
 	#b-buzz { border-radius: 8px !important; min-height: 56px; left: 8px; top: 68px; width: 76px; line-height: 1.2; }
 	@media (orientation: portrait) {
-		#b-light, #b-dodge, #b-heavy, #b-jump, #b-eat, #b-special, #b-next { translate: 0 min(0px, calc(-6vh)); }
+		#b-light, #b-act, #b-heavy, #b-eat, #b-special, #b-next { translate: 0 min(0px, calc(-6vh)); }
 	}
 	@media (orientation: landscape) {
 		#b-special { right: 88px; bottom: 230px; }
@@ -129,8 +128,7 @@
 	<button id="b-special" type="button" data-action="special" hidden>screech</button>
 	<button id="b-eat" type="button" data-action="heal">eat</button>
 	<button id="b-heavy" type="button" data-action="attack_heavy">heavy</button>
-	<button id="b-jump" type="button" data-action="jump">jump</button>
-	<button id="b-dodge" type="button" data-action="dodge">dodge</button>
+	<button id="b-act" type="button" data-action="act">roll</button>
 	<button id="b-light" type="button" data-action="attack_light">light</button>
 </div>
 </div>
@@ -199,7 +197,7 @@ window.codeSpeed = function () {
 // The big files are fetched here, so the page can say what is happening, notice a
 // silent connection and try again. The engine's own fetch then gets these bytes.
 (function () {
-	const SIZES = {"index.wasm": [14008014, 3059891, 1], "index.pck": [4868552, 4008969, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
+	const SIZES = {"index.wasm": [14008014, 3059891, 1], "index.pck": [5155188, 4308163, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -289,7 +287,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":4868552,"index.wasm":14008014},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5155188,"index.wasm":14008014},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -528,6 +526,8 @@ window.codeSpeed = function () {
 		}
 		nextBtn.hidden = !(count >= 2);
 	};
+	// The one button says what it will do here.
+	window.onAct = (word) => { document.getElementById('b-act').textContent = word; };
 	window.onHint = (action) => {
 		for (const b of document.querySelectorAll('.pad button')) b.classList.toggle('hint', !!action && b.dataset.action === action);
 		left.classList.toggle('hint', action === 'move');
