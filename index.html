@@ -41,7 +41,7 @@
 		font: 15px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #fff; background: #000c; pointer-events: none;
 		max-width: 92vw; white-space: pre-wrap; overflow-wrap: anywhere; }
 	#wrap { flex: 1; min-height: 0; width: 100%; display: flex; }
-	.pad { display: none; position: relative; touch-action: none; }
+	.pad { display: none; position: relative; z-index: 1; touch-action: none; }
 	/* Touch: controls live in the space round the picture, never over it. */
 	html, body { overscroll-behavior: none; }
 	body.touch { position: fixed; inset: 0; box-sizing: border-box; height: auto; touch-action: none;
@@ -61,18 +61,20 @@
 		/* Under the picture, where nothing is, so a screenshot shows both. */
 		body.touch #fps { top: calc(env(safe-area-inset-top) + 75vw + 76px); font-size: 12px; background: none; }
 	}
-	.pad button { position: absolute; padding: 0; border-radius: 50%; touch-action: none; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: #b9a17b; background: #140d09e6; border: 1px solid #4a3020; }
+	.pad button { position: absolute; padding: 0; border-radius: 50%; touch-action: none; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #b9a17b; background: #140d09e6; border: 1px solid #4a3020; }
 	.pad button.down { background: #a51b12; color: #e2cda7; transform: scale(.94); }
 	@keyframes hint-pulse { 0%, 100% { border-color: #4a3020; } 50% { border-color: #e0b050; } }
 	.pad button.hint { animation: hint-pulse 1.2s ease-in-out infinite; }
 	#left.hint::after { content: ''; position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px;
 		border: 2px solid #4a3020; border-radius: 50%; pointer-events: none; animation: hint-pulse 1.2s ease-in-out infinite; }
-	#b-light { width: 80px; height: 80px; right: 4px; bottom: 14px; font-size: 15px !important; }
-	#b-act { width: 62px; height: 62px; right: 89px; bottom: 46px; font-size: 13px !important; }
-	#b-heavy { width: 64px; height: 64px; right: 8px; bottom: 100px; }
-	#b-eat { width: 56px; height: 56px; right: 40px; bottom: 170px; }
+	#b-light { width: 84px; height: 84px; right: 2px; bottom: 12px; font-size: 15px !important; }
+	#b-act { width: 68px; height: 68px; right: 86px; bottom: 46px; font-size: 13px !important; }
+	#b-heavy { width: 68px; height: 68px; right: 4px; bottom: 104px; }
+	#b-eat { width: 60px; height: 60px; right: 40px; bottom: 176px; }
 	#b-special { width: 62px; height: 62px; right: 108px; bottom: 156px; }
 	#b-next { width: 44px; height: 44px; right: 117px; bottom: 222px; font-size: 11px !important; }
+	/* The longest name, screech, has to stay inside the circle. */
+	#b-special { letter-spacing: 0; }
 	.pad button.dim { opacity: .45; }
 	#b-special.ready { border-color: #e0b050; }
 	#b-pause { width: 56px; height: 56px; right: 8px; top: 6px; }
@@ -84,18 +86,22 @@
 		#b-light, #b-act, #b-heavy, #b-eat, #b-special, #b-next { translate: 0 min(0px, calc(-6vh)); }
 	}
 	@media (orientation: landscape) {
-		#b-special { right: 88px; bottom: 230px; }
-		#b-next { right: 97px; bottom: 294px; }
-	}
-	@media (orientation: landscape) and (max-height: 360px) {
-		#b-special { right: 92px; bottom: 230px; }
-		#b-next { right: 110px; bottom: 150px; }
+		/* A compact 132 px column: no overlaps, and more width for the fight. */
+		#b-light { width: 64px; height: 64px; right: 2px; bottom: 12px; }
+		/* The inner column steps away from the outer one where there is room. */
+		#b-act { width: 64px; height: 64px; right: min(82px, 100% - 64px); bottom: 44px; }
+		#b-heavy { width: 64px; height: 64px; right: 2px; bottom: 88px; }
+		#b-eat { width: 56px; height: 56px; right: 8px; bottom: 156px; }
+		/* Straight above the one button, where the same thumb still reaches. */
+		#b-special { right: min(82px, 100% - 64px); bottom: 116px; width: 64px; height: 64px; }
+		#b-next { right: min(92px, 100% - 54px); bottom: 188px; }
 	}
 	#base, #knob { position: absolute; border-radius: 50%; pointer-events: none; }
 	#base { width: 112px; height: 112px; margin: -56px 0 0 -56px; border: 2px solid #4a3020; }
 	#knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; background: #6e5f45; }
 	#base.sprint { border-color: #b9a17b; }
-	#hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #4a3d2c; font-size: 12px; pointer-events: none; }
+	#hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #4a3d2c; font-size: 12px; pointer-events: none; transition: opacity 1.5s; }
+	#hint.learned { opacity: 0; }
 	/* A title or pause screen is up: the picture alone, the controls away. */
 	body.menu .pad { visibility: hidden; }
 	@media (orientation: portrait) { body.touch.menu #stage { grid-row: 1 / 3; align-self: center; } }
@@ -104,7 +110,7 @@
 <body>
 <div id="wrap">
 <div id="left" class="pad">
-	<div id="hint">move<br>push to the edge to sprint</div>
+	<div id="hint">move<br>push further to sprint</div>
 	<div id="base" hidden></div><div id="knob" hidden></div>
 	<button id="b-full" type="button" hidden>full screen</button>
 	<button id="b-buzz" type="button" hidden>buzz on</button>
@@ -197,7 +203,7 @@ window.codeSpeed = function () {
 // The big files are fetched here, so the page can say what is happening, notice a
 // silent connection and try again. The engine's own fetch then gets these bytes.
 (function () {
-	const SIZES = {"index.wasm": [14008014, 3059891, 1], "index.pck": [5201024, 4422310, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
+	const SIZES = {"index.wasm": [14008014, 3059891, 1], "index.pck": [6486148, 5333523, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -287,7 +293,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5201024,"index.wasm":14008014},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6486148,"index.wasm":14008014},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -369,9 +375,10 @@ window.codeSpeed = function () {
 	const restart = document.getElementById('b-restart');
 	const specialBtn = document.getElementById('b-special');
 	const nextBtn = document.getElementById('b-next');
+	const eatBtn = document.getElementById('b-eat');
 	const buzzBtn = document.getElementById('b-buzz');
 	const fullTouch = document.getElementById('b-full');
-	const SIDE = 154, BELOW = 250, RADIUS = 56;
+	const SIDE = 132, BELOW = 250, RADIUS = 56;
 	let touch = false;
 	let paused = false;
 	let chapter = '';
@@ -389,6 +396,10 @@ window.codeSpeed = function () {
 		w = Math.floor(w);
 		canvas.style.width = w + 'px';
 		canvas.style.height = Math.floor(w * 3 / 4) + 'px';
+		// The canvas has the screen's own pixels, or an even part of them where those are very many;
+		// how finely the game draws in it is the game's choice (systems/picture.gd).
+		const own = w * devicePixelRatio, wide = Math.round(own / Math.ceil(own / 1440)) & ~3;
+		if (wide > 0 && canvas.width !== wide) { canvas.width = wide; canvas.height = wide * 3 / 4; }
 		stage.style.width = touch ? w + 'px' : '';
 		stage.style.height = touch ? Math.floor(w * 3 / 4) + 'px' : '';
 	}
@@ -408,6 +419,23 @@ window.codeSpeed = function () {
 	// Distances in CSS px: speed grows from 6 to 34, sprint above 62 (until below 54),
 	// and the base follows a thumb that goes further than 70 from it.
 	const DEAD = 6, FULL = 34, RUN_ON = 62, RUN_OFF = 54, LEASH = 70;
+	// Near the edge of the glass there is less way to push: the same speeds come sooner there.
+	const RIM = 4, LEAST = 0.35;
+	function room(ux, uy) {
+		const x = ux < 0 ? (stick.x - RIM) / -ux : Infinity;
+		const y = uy > 0 ? (innerHeight - RIM - stick.y) / uy : uy < 0 ? (stick.y - RIM) / -uy : Infinity;
+		return Math.max(LEAST, Math.min(1, x / LEASH, y / LEASH));
+	}
+	// The words under the stick go for good once he has sprinted for a second on this phone.
+	const words = document.getElementById('hint');
+	let ranFrom = 0;
+	try { words.classList.toggle('learned', localStorage.getItem('sprinted') === 'yes'); } catch (_) {}
+	function learnt(running) {
+		if (running) { ranFrom = performance.now(); return; }
+		if (performance.now() - ranFrom < 1000 || words.classList.contains('learned')) return;
+		words.classList.add('learned');
+		try { localStorage.setItem('sprinted', 'yes'); } catch (_) {}
+	}
 	function steer(e) {
 		let dx = e.clientX - stick.x, dy = e.clientY - stick.y;
 		let d = Math.hypot(dx, dy);
@@ -419,11 +447,12 @@ window.codeSpeed = function () {
 			dx = e.clientX - stick.x; dy = e.clientY - stick.y; d = LEASH;
 		}
 		const ux = d ? dx / d : 0, uy = d ? dy / d : 0;
+		if (d > DEAD) d = Math.max(DEAD, d / room(ux, uy));
 		const shown = Math.min(d, RADIUS);
 		knob.style.left = (stick.px + ux * shown) + 'px';
 		knob.style.top = (stick.py + uy * shown) + 'px';
 		const run = stick.run ? d >= RUN_OFF : d > RUN_ON;
-		if (run !== stick.run) { press('sprint', run ? 1 : 0); stick.run = run; base.classList.toggle('sprint', run); }
+		if (run !== stick.run) { press('sprint', run ? 1 : 0); stick.run = run; base.classList.toggle('sprint', run); learnt(run); }
 		// The game ignores the first quarter of an axis; send what lands on the wanted strength.
 		const k = Math.max(0, Math.min(1, (d - DEAD) / (FULL - DEAD)));
 		const send = k > 0 ? 0.25 + 0.75 * k : 0;
@@ -432,7 +461,7 @@ window.codeSpeed = function () {
 	function dropStick() {
 		if (!stick) return;
 		axes(0, 0);
-		if (stick.run) press('sprint', 0);
+		if (stick.run) { press('sprint', 0); learnt(false); }
 		stick = null;
 		base.hidden = knob.hidden = true;
 		base.classList.remove('sprint');
@@ -443,8 +472,10 @@ window.codeSpeed = function () {
 		fingers.clear();
 	}
 	const capture = (el, id) => { try { el.setPointerCapture(id); } catch (_) {} };
-	left.addEventListener('pointerdown', (e) => {
-		if (e.pointerType === 'mouse' || stick || e.target.closest('button')) return;
+	// The stick is the whole left half of the glass, the picture's too; upright, what is under the picture.
+	window.stickAt = (x, y) => x < innerWidth / 2 && (innerWidth > innerHeight || y > canvas.getBoundingClientRect().bottom);
+	document.addEventListener('pointerdown', (e) => {
+		if (!touch || !playing || menu || e.pointerType === 'mouse' || stick || e.target.closest('button') || !(left.contains(e.target) || window.stickAt(e.clientX, e.clientY))) return;
 		e.preventDefault();
 		capture(left, e.pointerId);
 		const box = left.getBoundingClientRect();
@@ -458,19 +489,44 @@ window.codeSpeed = function () {
 	for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
 		left.addEventListener(type, (e) => { if (stick && e.pointerId === stick.id) dropStick(); });
 	}
-	for (const b of document.querySelectorAll('.pad button[data-action]')) {
-		b.addEventListener('pointerdown', (e) => {
-			e.preventDefault();
-			capture(b, e.pointerId);
-			fingers.set(e.pointerId, b);
-			b.classList.add('down');
-			press(b.dataset.action, 1);
-		});
+	// A thumb does not look: a press beside a button, or between two, is for the one
+	// whose edge is nearest. Pause and "next" take little of the glass round them.
+	const actions = [...document.querySelectorAll('.pad button[data-action]')];
+	const SLACK = { 'b-pause': 4, 'b-next': 8 }, SLACK_FIGHT = 30;
+	window.buttonAt = (x, y) => {
+		let best = null, nearest = Infinity;
+		for (const b of actions) {
+			if (b.hidden) continue;
+			const r = b.getBoundingClientRect();
+			const off = Math.max(0, Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) - r.width / 2);
+			if (off <= (SLACK[b.id] || SLACK_FIGHT) && off < nearest) { best = b; nearest = off; }
+		}
+		return best;
+	};
+	function pressDown(b, e) {
+		e.preventDefault();
+		capture(b, e.pointerId);
+		fingers.set(e.pointerId, b);
+		b.classList.add('down');
+		press(b.dataset.action, 1);
+	}
+	document.addEventListener('pointerdown', (e) => {
+		const on = e.target.closest('button');
+		if (on && !on.dataset.action) return;
+		if (on) return pressDown(on, e);
+		if (!touch || !playing || menu || e.pointerType === 'mouse' || (stick && stick.id === e.pointerId)) return;
+		const b = window.buttonAt(e.clientX, e.clientY);
+		if (b) pressDown(b, e);
+	});
+	for (const b of actions) {
 		const up = (e) => {
 			if (fingers.get(e.pointerId) !== b) return;
 			fingers.delete(e.pointerId);
-			b.classList.remove('down');
-			press(b.dataset.action, 0);
+			// Another finger may still own this same button.
+			if (![...fingers.values()].includes(b)) {
+				b.classList.remove('down');
+				press(b.dataset.action, 0);
+			}
 		};
 		for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, up);
 	}
@@ -514,6 +570,8 @@ window.codeSpeed = function () {
 		if (menu) dropAll();
 		document.body.classList.toggle('menu', menu);
 	};
+	// No dead buttons in the combat cluster: eating needs both food and missing HP.
+	window.onVitals = (hp, maxHp, food) => { eatBtn.hidden = !(food > 0 && hp < maxHp); };
 	window.onAbility = (id, ready, count) => {
 		const has = !!id && count > 0;
 		specialBtn.hidden = !has;
@@ -601,11 +659,10 @@ window.codeSpeed = function () {
 		return;
 	}
 
-	if (phone) { canvas.width = 640; canvas.height = 480; } // fewer pixels to fill
 	config.canvas = canvas;
 	config.canvasResizePolicy = 0;
 	config.focusCanvas = false;
-	config.onExit = () => { playing = false; };
+	config.onExit = (code) => { playing = false; window.engineExit = code; };
 	const engine = new Engine(config);
 	const pack = config.mainPack || config.executable + '.pck';
 	const fail = (err) => { cover.hidden = false; say('The game could not start. Reload the page to try again.'); console.error(err); };
