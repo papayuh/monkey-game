@@ -12,6 +12,16 @@
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png">
 <meta name="robots" content="noindex">
 <title>DEVOL</title>
+<!-- What a shared link shows. ./build puts the page's address before share.jpg when SITE is set. -->
+<meta name="description" content="They took his banana. Chase them.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="DEVOL">
+<meta property="og:description" content="They took his banana. Chase them.">
+<meta property="og:image" content="https://papayuh.github.io/monkey-game/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="cover.jpg" as="image">
 <link rel="icon" href="data:,">
 <link rel="preload" href="index.wasm.bin" as="fetch" crossorigin="anonymous">
 <link rel="preload" href="index.pck.bin" as="fetch" crossorigin="anonymous">
@@ -25,6 +35,8 @@
 	/* A black screen with the handprint until the first press, which also lets sound start. */
 	#cover { position: fixed; z-index: 5; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 0 20px; background: #050403; overflow: hidden; }
 	#mark { width: 76px; height: 96px; flex: none; background: var(--hand) center / contain no-repeat; image-rendering: pixelated; opacity: .55; }
+	/* He is there before the game is: one small picture, dark at the foot for the words. */
+	#cover { background: linear-gradient(#05040300 35%, #050403e0 78%), #050403 url(cover.jpg) center 30% / cover no-repeat; image-rendering: pixelated; justify-content: flex-end; padding-bottom: 9vh; }
 	#cover.ready { cursor: pointer; }
 	#cover.ready #mark { animation: beat 2.4s steps(8) infinite alternate; }
 	@keyframes beat { from { opacity: .5; } to { opacity: 1; } }
@@ -40,6 +52,7 @@
 	#fps { position: fixed; z-index: 9; left: env(safe-area-inset-left); top: env(safe-area-inset-top); margin: 0; padding: 6px 8px;
 		font: 15px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #fff; background: #000c; pointer-events: none;
 		max-width: 92vw; white-space: pre-wrap; overflow-wrap: anywhere; }
+	#sound { position: fixed; z-index: 6; left: 0; right: 0; bottom: 10px; text-align: center; color: #e2cda7; font-size: 13px; pointer-events: none; }
 	#wrap { flex: 1; min-height: 0; width: 100%; display: flex; }
 	.pad { display: none; position: relative; z-index: 1; touch-action: none; }
 	/* Touch: controls live in the space round the picture, never over it. */
@@ -67,14 +80,33 @@
 	.pad button.hint { animation: hint-pulse 1.2s ease-in-out infinite; }
 	#left.hint::after { content: ''; position: absolute; left: 50%; top: 50%; width: 112px; height: 112px; margin: -56px 0 0 -56px;
 		border: 2px solid #4a3020; border-radius: 50%; pointer-events: none; animation: hint-pulse 1.2s ease-in-out infinite; }
-	#b-light { width: 84px; height: 84px; right: 2px; bottom: 12px; font-size: 15px !important; }
+	/* One thumb, no looking: the blow lies in the corner where the thumb rests, JUMP is
+	   left of it, ROLL up and left, HEAVY above. Measured in --u, which fit() sets to the
+	   room there is: 1 in a column of 132 by 292 px, up to 1.3. */
+	.fight { --d: 56; width: calc(var(--d) * var(--u, 1) * 1px); height: calc(var(--d) * var(--u, 1) * 1px);
+		right: calc((var(--x) - var(--d) / 2) * var(--u, 1) * 1px); bottom: calc((var(--y) - var(--d) / 2) * var(--u, 1) * 1px); font-size: calc(var(--u, 1) * 12px) !important; letter-spacing: .06em !important; }
+	#b-light.fight { --d: 74; --x: 38; --y: 46; font-size: calc(var(--u, 1) * 15px) !important; border-color: #7a4a30; }
+	#b-jump { --d: 56; --x: 104; --y: 30; }
+	#b-dodge { --d: 56; --x: 104; --y: 92; }
+	#b-heavy.fight { --d: 60; --x: 36; --y: 120; }
+	#b-special.fight { --d: 56; --x: 104; --y: 154; letter-spacing: 0 !important; font-size: calc(var(--u, 1) * 10px) !important; }
+	#b-grab { --d: 62; --x: 37; --y: 186; }
+	#b-next.fight { --d: 44; --x: 108; --y: 208; }
+	#b-eat.fight { --d: 56; --x: 103; --y: 262; }
+	/* The hand: there only while something can be held, lit while he holds it. */
+	#b-grab { background: #1d1409e6 var(--hand) center / 42% no-repeat; image-rendering: pixelated; border: 2px solid #e0b050; }
+	#b-grab.held { background-color: #a51b12; }
+	#b-grab[data-kind="foe"] { border-color: #d04030; }
+	#b-grab span { position: absolute; left: 0; right: 0; bottom: 2px; font-size: 9px; letter-spacing: 0; }
+	body:not(.easy) #b-act, body.easy #b-jump, body.easy #b-dodge, body.easy #b-grab { display: none; }
 	#b-act { width: 68px; height: 68px; right: 86px; bottom: 46px; font-size: 13px !important; }
-	#b-heavy { width: 68px; height: 68px; right: 4px; bottom: 104px; }
-	#b-eat { width: 60px; height: 60px; right: 40px; bottom: 176px; }
-	#b-special { width: 62px; height: 62px; right: 108px; bottom: 156px; }
-	#b-next { width: 44px; height: 44px; right: 117px; bottom: 222px; font-size: 11px !important; }
+	body.easy #b-light { width: 84px; height: 84px; right: 2px; bottom: 12px; font-size: 15px !important; }
+	body.easy #b-heavy { width: 68px; height: 68px; right: 4px; bottom: 104px; }
+	body.easy #b-eat { width: 60px; height: 60px; right: 40px; bottom: 176px; }
+	body.easy #b-special { width: 62px; height: 62px; right: 108px; bottom: 156px; }
+	body.easy #b-next { width: 44px; height: 44px; right: 117px; bottom: 222px; font-size: 11px !important; }
 	/* The longest name, screech, has to stay inside the circle. */
-	#b-special { letter-spacing: 0; }
+	#b-special { letter-spacing: 0 !important; }
 	.pad button.dim { opacity: .45; }
 	#b-special.ready { border-color: #e0b050; }
 	#b-pause { width: 56px; height: 56px; right: 8px; top: 6px; }
@@ -83,34 +115,36 @@
 	#b-full { left: 8px; top: 6px; width: 96px; }
 	#b-buzz { border-radius: 8px !important; min-height: 56px; left: 8px; top: 68px; width: 76px; line-height: 1.2; }
 	@media (orientation: portrait) {
-		#b-light, #b-act, #b-heavy, #b-eat, #b-special, #b-next { translate: 0 min(0px, calc(-6vh)); }
+		#b-light, #b-act, #b-heavy, #b-eat, #b-special, #b-next, #b-jump, #b-dodge, #b-grab { translate: 0 calc(-1 * var(--lift, 6vh)); }
 	}
 	@media (orientation: landscape) {
 		/* A compact 132 px column: no overlaps, and more width for the fight. */
-		#b-light { width: 64px; height: 64px; right: 2px; bottom: 12px; }
+		body.easy #b-light { width: 64px; height: 64px; right: 2px; bottom: 12px; }
 		/* The inner column steps away from the outer one where there is room. */
-		#b-act { width: 64px; height: 64px; right: min(82px, 100% - 64px); bottom: 44px; }
-		#b-heavy { width: 64px; height: 64px; right: 2px; bottom: 88px; }
-		#b-eat { width: 56px; height: 56px; right: 8px; bottom: 156px; }
+		body.easy #b-act { width: 64px; height: 64px; right: min(82px, 100% - 64px); bottom: 44px; }
+		body.easy #b-heavy { width: 64px; height: 64px; right: 2px; bottom: 88px; }
+		body.easy #b-eat { width: 56px; height: 56px; right: 8px; bottom: 156px; }
 		/* Straight above the one button, where the same thumb still reaches. */
-		#b-special { right: min(82px, 100% - 64px); bottom: 116px; width: 64px; height: 64px; }
-		#b-next { right: min(92px, 100% - 54px); bottom: 188px; }
+		body.easy #b-special { right: min(82px, 100% - 64px); bottom: 116px; width: 64px; height: 64px; }
+		body.easy #b-next { right: min(92px, 100% - 54px); bottom: 188px; }
 	}
 	#base, #knob { position: absolute; border-radius: 50%; pointer-events: none; }
 	#base { width: 112px; height: 112px; margin: -56px 0 0 -56px; border: 2px solid #4a3020; }
 	#knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; background: #6e5f45; }
 	#base.sprint { border-color: #b9a17b; }
-	#hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #4a3d2c; font-size: 12px; pointer-events: none; transition: opacity 1.5s; }
+	#hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #8a7657; font-size: 12px; pointer-events: none; transition: opacity 1.5s; }
 	#hint.learned { opacity: 0; }
 	/* A title or pause screen is up: the picture alone, the controls away. */
-	body.menu .pad { visibility: hidden; }
+	body.menu .pad, body.scene .pad { visibility: hidden; }
+	/* The end card still offers "begin again". */
+	body.scene #b-restart { visibility: visible; }
 	@media (orientation: portrait) { body.touch.menu #stage { grid-row: 1 / 3; align-self: center; } }
 </style>
 </head>
 <body>
 <div id="wrap">
 <div id="left" class="pad">
-	<div id="hint">move<br>push further to sprint</div>
+	<div id="hint">move</div>
 	<div id="base" hidden></div><div id="knob" hidden></div>
 	<button id="b-full" type="button" hidden>full screen</button>
 	<button id="b-buzz" type="button" hidden>buzz on</button>
@@ -130,14 +164,18 @@
 <div id="right" class="pad">
 	<button id="b-pause" type="button" data-action="pause" aria-label="Pause">II</button>
 	<button id="b-restart" type="button" hidden>restart</button>
-	<button id="b-next" type="button" data-action="ability_next" aria-label="Next ability" hidden>&#8250;&#8250;</button>
-	<button id="b-special" type="button" data-action="special" hidden>screech</button>
-	<button id="b-eat" type="button" data-action="heal">eat</button>
-	<button id="b-heavy" type="button" data-action="attack_heavy">heavy</button>
+	<button id="b-next" class="fight" type="button" data-action="ability_next" aria-label="Next ability" hidden>swap</button>
+	<button id="b-special" class="fight" type="button" data-action="special" hidden>screech</button>
+	<button id="b-eat" class="fight" type="button" data-action="heal" hidden>eat</button>
+	<button id="b-heavy" class="fight" type="button" data-action="attack_heavy">heavy</button>
 	<button id="b-act" type="button" data-action="act">roll</button>
-	<button id="b-light" type="button" data-action="attack_light">light</button>
+	<button id="b-grab" class="fight" type="button" data-action="grab" aria-label="Hold on" hidden><span></span></button>
+	<button id="b-dodge" class="fight" type="button" data-action="dodge">roll</button>
+	<button id="b-jump" class="fight" type="button" data-action="jump">jump</button>
+	<button id="b-light" class="fight" type="button" data-action="attack_light">light</button>
 </div>
 </div>
+<div id="sound" hidden>click or press a key once for sound</div>
 <pre id="fps" hidden></pre>
 <script>
 // Browsers may start audio suspended; any press on the page wakes it.
@@ -203,7 +241,7 @@ window.codeSpeed = function () {
 // The big files are fetched here, so the page can say what is happening, notice a
 // silent connection and try again. The engine's own fetch then gets these bytes.
 (function () {
-	const SIZES = {"index.wasm": [14008014, 3059891, 1], "index.pck": [6489364, 5337141, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [3770744, 611430, 1]}, {"index.wasm": [14007617, 3058776, 1], "index.pck": [18257340, 5323316, 1]}); // name: [bytes, bytes as sent, Brotli?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -278,6 +316,20 @@ window.codeSpeed = function () {
 		const [raw, sent, br] = SIZES[name] || [0, 0, 0];
 		files[name] = { raw, sent, br, got: 0, attempt: 0, quiet: false, blob: null };
 	}
+	// A later level's file, asked for by the game while the level before is played.
+	const packs = {};
+	window.levelPack = function (name, again) {
+		if (!SIZES[name]) return 'none';
+		let p = packs[name];
+		if (!p || (again && p.how === 'failed')) {
+			const [raw, sent, br] = SIZES[name];
+			p = packs[name] = { how: 'coming', bytes: null };
+			get(name, { raw, sent, br, got: 0, attempt: 0, quiet: false }).then((b) => b.arrayBuffer())
+				.then((b) => { p.bytes = b; p.how = 'here'; }, () => { p.how = 'failed'; });
+		}
+		return p.how;
+	};
+	window.levelPackBytes = function (name) { const p = packs[name]; const b = p.bytes; p.bytes = null; p.how = 'failed'; return b; }; // asked for again only if it would not open
 	window.fetch = function (input, init) {
 		const name = String(input.url || input).split('?')[0].split('/').pop();
 		const file = files[name];
@@ -293,7 +345,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6489364,"index.wasm":14008014},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7620012,"index.wasm":14007617},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -400,6 +452,13 @@ window.codeSpeed = function () {
 		// how finely the game draws in it is the game's choice (systems/picture.gd).
 		const own = w * devicePixelRatio, wide = Math.round(own / Math.ceil(own / 1440)) & ~3;
 		if (wide > 0 && canvas.width !== wide) { canvas.width = wide; canvas.height = wide * 3 / 4; }
+		// The thumb's buttons grow with the room beside (upright: below) the picture.
+		const flat = innerWidth > innerHeight;
+		const beside = flat ? (wrap.clientWidth - w) / 2 : wrap.clientWidth / 2, high = wrap.clientHeight - (flat ? 0 : w * 3 / 4);
+		const u = Math.max(.8, Math.min(1.3, beside / 132, high / 292));
+		document.body.style.setProperty('--u', u.toFixed(3));
+		// Upright the hand holds the phone lower down: the buttons come up to the thumb.
+		document.body.style.setProperty('--lift', (flat ? 0 : Math.max(0, Math.min(innerHeight * .06, high - 292 * u))).toFixed(0) + 'px');
 		stage.style.width = touch ? w + 'px' : '';
 		stage.style.height = touch ? Math.floor(w * 3 / 4) + 'px' : '';
 	}
@@ -430,6 +489,7 @@ window.codeSpeed = function () {
 	const words = document.getElementById('hint');
 	let ranFrom = 0;
 	try { words.classList.toggle('learned', localStorage.getItem('sprinted') === 'yes'); } catch (_) {}
+	let easy = false;
 	function learnt(running) {
 		if (running) { ranFrom = performance.now(); return; }
 		if (performance.now() - ranFrom < 1000 || words.classList.contains('learned')) return;
@@ -451,8 +511,9 @@ window.codeSpeed = function () {
 		const shown = Math.min(d, RADIUS);
 		knob.style.left = (stick.px + ux * shown) + 'px';
 		knob.style.top = (stick.py + uy * shown) + 'px';
-		const run = stick.run ? d >= RUN_OFF : d > RUN_ON;
-		if (run !== stick.run) { press('sprint', run ? 1 : 0); stick.run = run; base.classList.toggle('sprint', run); learnt(run); }
+		// Where he will run: by himself at a full push, or in EASY a good way past it.
+		const run = stick.run ? d >= (easy ? RUN_OFF : FULL - 4) : d > (easy ? RUN_ON : FULL);
+		if (run !== stick.run) { if (easy) press('sprint', run ? 1 : 0); stick.run = run; base.classList.toggle('sprint', run); learnt(run); }
 		// The game ignores the first quarter of an axis; send what lands on the wanted strength.
 		const k = Math.max(0, Math.min(1, (d - DEAD) / (FULL - DEAD)));
 		const send = k > 0 ? 0.25 + 0.75 * k : 0;
@@ -461,14 +522,31 @@ window.codeSpeed = function () {
 	function dropStick() {
 		if (!stick) return;
 		axes(0, 0);
-		if (stick.run) { press('sprint', 0); learnt(false); }
+		if (stick.run) { if (easy) press('sprint', 0); learnt(false); }
 		stick = null;
 		base.hidden = knob.hidden = true;
 		base.classList.remove('sprint');
 	}
+	// The hand: one tap holds on, the next lets go, so the thumb is free for JUMP. The
+	// game keeps the hold and says what there is to hold (systems/touch.gd).
+	const grabBtn = document.getElementById('b-grab');
+	window.onGrab = (kind, holding) => {
+		grabBtn.hidden = !kind && !holding;
+		grabBtn.classList.toggle('held', !!holding);
+		grabBtn.dataset.kind = kind;
+		grabBtn.setAttribute('aria-label', holding ? 'Let go' : kind === 'foe' ? 'Throw' : 'Hold on');
+		grabBtn.firstChild.textContent = holding ? 'let go' : kind === 'foe' ? 'throw' : '';
+	};
+	window.onButtons = (one) => {
+		if (one !== easy) dropAll();
+		easy = one;
+		document.body.classList.toggle('easy', one);
+		words.innerHTML = one ? 'move<br>push further to sprint' : 'move';
+	};
 	function dropAll() {
 		dropStick();
-		for (const b of fingers.values()) { b.classList.remove('down'); press(b.dataset.action, 0); }
+		command('hand_off');
+		for (const b of fingers.values()) { b.classList.remove('down'); if (b !== grabBtn) press(b.dataset.action, 0); }
 		fingers.clear();
 	}
 	const capture = (el, id) => { try { el.setPointerCapture(id); } catch (_) {} };
@@ -496,7 +574,7 @@ window.codeSpeed = function () {
 	window.buttonAt = (x, y) => {
 		let best = null, nearest = Infinity;
 		for (const b of actions) {
-			if (b.hidden) continue;
+			if (b.hidden || !b.offsetWidth) continue;
 			const r = b.getBoundingClientRect();
 			const off = Math.max(0, Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) - r.width / 2);
 			if (off <= (SLACK[b.id] || SLACK_FIGHT) && off < nearest) { best = b; nearest = off; }
@@ -508,6 +586,7 @@ window.codeSpeed = function () {
 		capture(b, e.pointerId);
 		fingers.set(e.pointerId, b);
 		b.classList.add('down');
+		if (b === grabBtn) return command('hand');
 		press(b.dataset.action, 1);
 	}
 	document.addEventListener('pointerdown', (e) => {
@@ -525,7 +604,7 @@ window.codeSpeed = function () {
 			// Another finger may still own this same button.
 			if (![...fingers.values()].includes(b)) {
 				b.classList.remove('down');
-				press(b.dataset.action, 0);
+				if (b !== grabBtn) press(b.dataset.action, 0);
 			}
 		};
 		for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(type, up);
@@ -554,7 +633,7 @@ window.codeSpeed = function () {
 	// The title and the end card wait for a tap on the picture.
 	stage.addEventListener('pointerdown', (e) => {
 		if (!playing || menu || e.pointerType === 'mouse') return;
-		if (chapter === 'title' || chapter === 'end') { press('jump', 1); setTimeout(() => press('jump', 0), 80); }
+		if (chapter === 'title' || chapter === 'end') { press(easy ? 'act' : 'jump', 1); setTimeout(() => press(easy ? 'act' : 'jump', 0), 80); }
 	});
 
 	function show() {
@@ -562,7 +641,14 @@ window.codeSpeed = function () {
 		restart.textContent = chapter === 'end' ? 'begin again' : 'restart';
 		buzzBtn.hidden = !paused;
 	}
-	window.onGameState = (p, s) => { paused = p; chapter = s; show(); };
+	window.onGameState = (p, s) => {
+		paused = p; chapter = s;
+		// A closing scene and an end card have nothing to press but the picture itself.
+		const scene = s === 'leaving' || s === 'end';
+		if (scene) dropAll();
+		document.body.classList.toggle('scene', scene);
+		show();
+	};
 	// The game's title and pause screens (ui/menu/front.gd) take the touches themselves.
 	window.onMenu = (m) => {
 		window.menuState = m;
@@ -601,6 +687,37 @@ window.codeSpeed = function () {
 	}
 	addEventListener('pointerdown', (e) => setTouch(e.pointerType !== 'mouse'), true);
 	addEventListener('keydown', () => setTouch(false), true);
+
+	// A pad: its first press starts the game like a click, takes the touch controls away
+	// and wakes the sound where the browser lets it.
+	const soundNote = document.getElementById('sound');
+	const padDown = {};
+	function padPressed() {
+		if (touch) setTouch(false);
+		if (!cover.hidden && !play.hidden) tap();
+		(window.gameAudio || []).forEach((c) => { if (c.state !== 'running') c.resume(); });
+		setTimeout(() => { soundNote.hidden = !(playing && (window.gameAudio || []).some((c) => c.state === 'suspended')); }, 400);
+	}
+	for (const type of ['pointerdown', 'keydown']) addEventListener(type, () => { soundNote.hidden = true; }, true);
+	(function watchPads() {
+		let any = false;
+		for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) {
+			if (!pad) continue;
+			any = true;
+			const down = pad.buttons.some((b) => b.pressed);
+			if (down && !padDown[pad.index]) padPressed();
+			padDown[pad.index] = down;
+		}
+		setTimeout(watchPads, any ? 33 : 250);
+	})();
+	window.padName = (index) => { const pad = (navigator.getGamepads ? navigator.getGamepads() : [])[index]; return pad ? pad.id : ''; };
+	// Light rumble, where pad and browser can (Chrome, Edge, Safari; not Firefox).
+	window.padRumble = (weak, strong, ms) => {
+		for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) {
+			const motor = pad && pad.vibrationActuator;
+			if (motor && motor.playEffect) motor.playEffect('dual-rumble', { duration: ms, weakMagnitude: weak, strongMagnitude: strong }).catch(() => {});
+		}
+	};
 
 	// A phone browser must not zoom, scroll, select or open menus under a thumb.
 	for (const type of ['touchmove', 'gesturestart', 'gesturechange', 'dblclick', 'selectstart']) {
