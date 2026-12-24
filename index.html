@@ -203,7 +203,7 @@ window.codeSpeed = function () {
 // The big files are fetched here, so the page can say what is happening, notice a
 // silent connection and try again. The engine's own fetch then gets these bytes.
 (function () {
-	const SIZES = {"index.wasm": [14008014, 3059891, 1], "index.pck": [6486148, 5333523, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
+	const SIZES = {"index.wasm": [14008014, 3059891, 1], "index.pck": [6489364, 5337141, 1]}; // name: [bytes, bytes as sent, Brotli?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -293,7 +293,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6486148,"index.wasm":14008014},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6489364,"index.wasm":14008014},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
