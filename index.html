@@ -103,7 +103,7 @@
 	body.easy #b-light { width: 84px; height: 84px; right: 2px; bottom: 12px; font-size: 15px !important; }
 	body.easy #b-heavy { width: 68px; height: 68px; right: 4px; bottom: 104px; }
 	body.easy #b-eat { width: 60px; height: 60px; right: 40px; bottom: 176px; }
-	body.easy #b-special { width: 62px; height: 62px; right: 108px; bottom: 156px; }
+	body.easy #b-special { width: 62px; height: 62px; right: 108px; bottom: 156px; font-size: 10px !important; }
 	body.easy #b-next { width: 44px; height: 44px; right: 117px; bottom: 222px; font-size: 11px !important; }
 	/* The longest name, screech, has to stay inside the circle. */
 	#b-special { letter-spacing: 0 !important; }
@@ -111,11 +111,15 @@
 	#b-special.ready { border-color: #e0b050; }
 	#b-pause { width: 56px; height: 56px; right: 8px; top: 6px; }
 	#b-restart, #b-full { border-radius: 8px !important; min-height: 56px; }
-	#b-restart { right: 70px; top: 6px; width: 76px; line-height: 1.2; }
+	#b-restart { right: 68px; top: 6px; width: min(76px, calc(100% - 68px)); font-size: 10px; letter-spacing: .04em; line-height: 1.2; }
 	#b-full { left: 8px; top: 6px; width: 96px; }
 	#b-buzz { border-radius: 8px !important; min-height: 56px; left: 8px; top: 68px; width: 76px; line-height: 1.2; }
 	@media (orientation: portrait) {
 		#b-light, #b-act, #b-heavy, #b-eat, #b-special, #b-next, #b-jump, #b-dodge, #b-grab { translate: 0 calc(-1 * var(--lift, 6vh)); }
+		/* EASY keeps its wider buttons, but never crosses out of #right on a narrow screen. */
+		body.easy #b-special { right: min(108px, 100% - 64px); }
+		body.easy #b-eat { right: 34px; }
+		body.easy #b-next { right: min(117px, 100% - 46px); }
 	}
 	@media (orientation: landscape) {
 		/* A compact 132 px column: no overlaps, and more width for the fight. */
@@ -136,6 +140,8 @@
 	#hint.learned { opacity: 0; }
 	/* A title or pause screen is up: the picture alone, the controls away. */
 	body.menu .pad, body.scene .pad { visibility: hidden; }
+	/* Paused: the combat cluster is dead weight; the pause controls stay. */
+	body.paused .fight, body.paused #b-act { display: none; }
 	/* The end card still offers "begin again". */
 	body.scene #b-restart { visibility: visible; }
 	@media (orientation: portrait) { body.touch.menu #stage { grid-row: 1 / 3; align-self: center; } }
@@ -209,7 +215,6 @@ window.codeSpeed = function () {
 	return w / j;
 };
 </script>
-<script src="brotli.js"></script>
 <script>
 	// Even frames: every screen refresh up to 90 Hz, every second one from 100 Hz up
 	// (every third at 240), always in the same rhythm. Judged by the time since the
@@ -239,19 +244,141 @@ window.codeSpeed = function () {
 		return rate;
 	})();
 // The big files are fetched here, so the page can say what is happening, notice a
-// silent connection and try again. The engine's own fetch then gets these bytes.
+// silent connection and try again. Unpacked bytes are kept in Cache Storage by hash,
+// streamed through DecompressionStream where the browser supports Brotli, or unpacked
+// off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [3770744, 611430, 1]}, {"index.wasm": [14007617, 3058776, 1], "index.pck": [18257340, 5323316, 1]}); // name: [bytes, bytes as sent, Brotli?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [7897116, 2293369, 1, "e7f6b5d50db7"], "ch1_late.pck": [6766204, 2245409, 1, "56e5446ae30b"]}, {"index.wasm": [14007617, 3058776, 1, "2b35371d781b"], "index.pck": [7202844, 2698128, 1, "55620b83b40f"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
 	const changed = () => { if (window.loader.onchange) window.loader.onchange(); };
 	const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-	// ./build ships the big files Brotli-packed (about a quarter smaller than gzip).
-	async function unpack(packed) {
-		try { return await new Response(packed.stream().pipeThrough(new DecompressionStream('brotli'))).blob(); }
-		catch (_) { return new Blob([BrotliDecode(new Int8Array(await packed.arrayBuffer()))]); }
+	const nativeBr = (() => { try { new DecompressionStream('brotli'); return true; } catch (_) { return false; } })();
+	const CACHE_NAME = 'devol-unpacked-v1';
+	const cacheUrl = (name, hash) => new URL('__cache__/' + name + '?v=' + hash, location.href).href;
+
+	async function openCache() {
+		try {
+			if (!('caches' in window)) return null;
+			return await caches.open(CACHE_NAME);
+		} catch (_) { return null; }
 	}
+	async function cacheGet(name, hash) {
+		if (!hash) return null;
+		const c = await openCache();
+		if (!c) return null;
+		try {
+			const hit = await c.match(cacheUrl(name, hash));
+			return hit && hit.ok ? hit : null;
+		} catch (_) { return null; }
+	}
+	const pendingCache = [];
+	let cacheFlushOpen = false;
+	function flushCachePuts() {
+		cacheFlushOpen = true;
+		while (pendingCache.length) {
+			const [name, hash, body, mime] = pendingCache.shift();
+			writeCache(name, hash, body, mime);
+		}
+	}
+	window.flushCachePuts = flushCachePuts;
+	function cachePut(name, hash, body, mime) {
+		if (!hash) return;
+		if (!cacheFlushOpen) { pendingCache.push([name, hash, body, mime]); return; }
+		writeCache(name, hash, body, mime);
+	}
+	function writeCache(name, hash, body, mime) {
+		openCache().then(async (c) => {
+			if (!c) return;
+			try {
+				const key = cacheUrl(name, hash);
+				await c.put(key, new Response(body, { headers: { 'Content-Type': mime } }));
+				// Drop older hashes for this same file and any retired cache buckets.
+				const prefix = new URL('__cache__/' + name + '?v=', location.href).href;
+				for (const req of await c.keys()) {
+					if (req.url.startsWith(prefix) && req.url !== key) c.delete(req).catch(() => {});
+				}
+				for (const bucket of await caches.keys()) {
+					if (bucket.startsWith('devol-unpacked-') && bucket !== CACHE_NAME) caches.delete(bucket).catch(() => {});
+				}
+			} catch (_) {}
+		}).catch(() => {});
+	}
+
+	// Unpack Brotli off the main thread in a Web Worker when DecompressionStream('brotli') is absent,
+	// falling back to a dynamically loaded brotli.js on the main thread if Workers are unavailable.
+	let brotliScriptP = null;
+	function loadBrotliMain() {
+		if (typeof window.BrotliDecode === 'function') return Promise.resolve();
+		if (!brotliScriptP) {
+			brotliScriptP = new Promise((res, rej) => {
+				const s = document.createElement('script');
+				s.src = 'brotli.js';
+				s.onload = res;
+				s.onerror = rej;
+				document.head.appendChild(s);
+			});
+		}
+		return brotliScriptP;
+	}
+	let workerUrl = null;
+	function unpackWorker(buf) {
+		return new Promise((resolve, reject) => {
+			try {
+				if (!workerUrl) {
+					const src = 'importScripts(' + JSON.stringify(new URL('brotli.js', location.href).href) + ');' +
+						'self.onmessage=function(e){try{var out=BrotliDecode(new Int8Array(e.data));self.postMessage(out.buffer,[out.buffer]);}catch(err){self.postMessage({err:String(err)});}};';
+					workerUrl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+				}
+				const w = new Worker(workerUrl);
+				w.onmessage = (e) => {
+					w.terminate();
+					if (e.data && e.data.err) reject(new Error(e.data.err));
+					else resolve(e.data);
+				};
+				w.onerror = (err) => { w.terminate(); reject(err); };
+				w.postMessage(buf, [buf]);
+			} catch (err) { reject(err); }
+		});
+	}
+	async function unpackBuffer(buf) {
+		if (nativeBr) {
+			try { return await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('brotli'))).arrayBuffer(); }
+			catch (_) {}
+		}
+		try { return await unpackWorker(buf); }
+		catch (_) {
+			await loadBrotliMain();
+			return BrotliDecode(new Int8Array(buf)).buffer;
+		}
+	}
+
+	// Stream bytes directly through DecompressionStream('brotli') into a Response (for compileStreaming
+	// on Firefox/Safari) while counting progress and caching the unpacked copy in parallel.
+	async function fetchStreamedWasm(name, file) {
+		const res = await real(name + '.bin');
+		if (!res.ok || !res.body) throw new Error(name + ' ' + res.status);
+		file.got = 0;
+		const meter = new TransformStream({
+			transform(chunk, ctrl) {
+				file.got += chunk.byteLength;
+				tally();
+				ctrl.enqueue(chunk);
+			}
+		});
+		const unpacked = res.body.pipeThrough(meter).pipeThrough(new DecompressionStream('brotli'));
+		const [forEngine, forCache] = unpacked.tee();
+		if (file.hash) {
+			new Response(forCache).arrayBuffer().then((ab) => {
+				if (!file.raw || ab.byteLength === file.raw) cachePut(name, file.hash, ab, 'application/wasm');
+			}).catch(() => {});
+		} else {
+			forCache.cancel().catch(() => {});
+		}
+		return new Response(forEngine, { headers: { 'Content-Type': 'application/wasm' } });
+	}
+
 	async function once(name, file) {
 		const stop = new AbortController();
 		let last = performance.now();
@@ -276,16 +403,39 @@ window.codeSpeed = function () {
 			}
 			const want = file.br ? file.sent : file.raw;
 			if (want && file.got < want) throw new Error(name + ' cut short');
-			return file.br ? await unpack(new Blob(parts)) : new Blob(parts);
+			let ab;
+			if (parts.length === 1 && parts[0].byteOffset === 0 && parts[0].byteLength === parts[0].buffer.byteLength) {
+				ab = parts[0].buffer;
+			} else {
+				const merged = new Uint8Array(file.got);
+				let off = 0;
+				for (const part of parts) { merged.set(part, off); off += part.byteLength; }
+				ab = merged.buffer;
+			}
+			return file.br ? await unpackBuffer(ab) : ab;
 		} finally {
 			clearInterval(watch);
 			file.quiet = false;
 		}
 	}
 	async function get(name, file) {
+		const mime = name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
+		const cached = await cacheGet(name, file.hash);
+		if (cached) {
+			file.got = file.br ? file.sent : file.raw;
+			tally();
+			return name.endsWith('.wasm') ? cached : await cached.arrayBuffer();
+		}
+		if (name === 'index.wasm' && file.br && nativeBr && typeof TransformStream !== 'undefined') {
+			try { return await fetchStreamedWasm(name, file); } catch (err) { console.warn(String(err)); }
+		}
 		for (let go = 0; go <= 3; go++) {
 			file.attempt = go;
-			try { return await once(name, file); } catch (err) {
+			try {
+				const ab = await once(name, file);
+				cachePut(name, file.hash, ab.slice(0), mime);
+				return name.endsWith('.wasm') ? new Response(ab, { headers: { 'Content-Type': mime } }) : ab;
+			} catch (err) {
 				console.warn(String(err));
 				file.got = 0;
 				tally();
@@ -300,21 +450,32 @@ window.codeSpeed = function () {
 		l.total = all.reduce((t, f) => t + f.sent, 0);
 		l.done = all.reduce((t, f) => t + (f.raw ? Math.min(1, f.got / (f.br ? f.sent : f.raw)) * f.sent : 0), 0);
 		l.quiet = all.some((f) => f.quiet);
-		l.attempt = Math.max(...all.map((f) => (f.blob ? 0 : f.attempt)));
+		l.attempt = Math.max(...all.map((f) => (f.ready ? 0 : f.attempt)));
 		changed();
 	}
-	window.loadFiles = function () {
-		window.loader.failed = false;
-		return Promise.all(Object.entries(files).map(([name, file]) => {
-			if (!file.blob) {
-				file.blob = get(name, file).then((b) => { file.body = b; return b; }, (err) => { file.blob = null; window.loader.failed = true; changed(); throw err; });
-			}
-			return file.blob;
-		}));
-	};
+	function ensureFile(name) {
+		const file = files[name];
+		if (!file.promise) {
+			file.promise = get(name, file).then((v) => {
+				file.ready = true;
+				file.value = v;
+				tally();
+				return v;
+			}, (err) => {
+				file.promise = null;
+				window.loader.failed = true;
+				changed();
+				throw err;
+			});
+		}
+		return file.promise;
+	}
+	window.loadWasm = () => { window.loader.failed = false; return ensureFile('index.wasm'); };
+	window.loadPck = () => { window.loader.failed = false; return ensureFile('index.pck'); };
+	window.loadFiles = () => { window.loader.failed = false; return Promise.all([ensureFile('index.wasm'), ensureFile('index.pck')]); };
 	for (const name of ['index.wasm', 'index.pck']) {
-		const [raw, sent, br] = SIZES[name] || [0, 0, 0];
-		files[name] = { raw, sent, br, got: 0, attempt: 0, quiet: false, blob: null };
+		const [raw, sent, br, hash] = SIZES[name] || [0, 0, 0, ''];
+		files[name] = { raw, sent, br, hash: hash || '', got: 0, attempt: 0, quiet: false, ready: false, promise: null, value: null };
 	}
 	// A later level's file, asked for by the game while the level before is played.
 	const packs = {};
@@ -322,9 +483,9 @@ window.codeSpeed = function () {
 		if (!SIZES[name]) return 'none';
 		let p = packs[name];
 		if (!p || (again && p.how === 'failed')) {
-			const [raw, sent, br] = SIZES[name];
+			const [raw, sent, br, hash] = SIZES[name];
 			p = packs[name] = { how: 'coming', bytes: null };
-			get(name, { raw, sent, br, got: 0, attempt: 0, quiet: false }).then((b) => b.arrayBuffer())
+			get(name, { raw, sent, br, hash: hash || '', got: 0, attempt: 0, quiet: false })
 				.then((b) => { p.bytes = b; p.how = 'here'; }, () => { p.how = 'failed'; });
 		}
 		return p.how;
@@ -333,8 +494,13 @@ window.codeSpeed = function () {
 	window.fetch = function (input, init) {
 		const name = String(input.url || input).split('?')[0].split('/').pop();
 		const file = files[name];
-		if (file && file.body) {
-			return Promise.resolve(new Response(file.body, { headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
+		if (file && file.value) {
+			if (file.value instanceof Response) {
+				const resp = file.value;
+				file.value = null;
+				return Promise.resolve(resp);
+			}
+			return Promise.resolve(new Response(file.value, { headers: { 'Content-Type': name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream' } }));
 		}
 		return real(input, init);
 	};
@@ -345,7 +511,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7620012,"index.wasm":14007617},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3815676,"index.wasm":14007617},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -381,7 +547,7 @@ window.codeSpeed = function () {
 			cover.classList.add('slow');
 		}, 400);
 	}
-	checkSpeed();
+	setTimeout(checkSpeed, 0);
 	// ?fps at the end of the address: a readout for a screenshot. Nothing is sent anywhere.
 	if (/[?&]fps\b/.test(location.search)) {
 		const box = document.getElementById('fps');
@@ -553,7 +719,7 @@ window.codeSpeed = function () {
 	// The stick is the whole left half of the glass, the picture's too; upright, what is under the picture.
 	window.stickAt = (x, y) => x < innerWidth / 2 && (innerWidth > innerHeight || y > canvas.getBoundingClientRect().bottom);
 	document.addEventListener('pointerdown', (e) => {
-		if (!touch || !playing || menu || e.pointerType === 'mouse' || stick || e.target.closest('button') || !(left.contains(e.target) || window.stickAt(e.clientX, e.clientY))) return;
+		if (!touch || !playing || menu || e.pointerType === 'mouse' || stick || (e.target.closest && e.target.closest('button')) || !(left.contains(e.target) || window.stickAt(e.clientX, e.clientY))) return;
 		e.preventDefault();
 		capture(left, e.pointerId);
 		const box = left.getBoundingClientRect();
@@ -590,7 +756,7 @@ window.codeSpeed = function () {
 		press(b.dataset.action, 1);
 	}
 	document.addEventListener('pointerdown', (e) => {
-		const on = e.target.closest('button');
+		const on = e.target.closest && e.target.closest('button');
 		if (on && !on.dataset.action) return;
 		if (on) return pressDown(on, e);
 		if (!touch || !playing || menu || e.pointerType === 'mouse' || (stick && stick.id === e.pointerId)) return;
@@ -633,7 +799,7 @@ window.codeSpeed = function () {
 	// The title and the end card wait for a tap on the picture.
 	stage.addEventListener('pointerdown', (e) => {
 		if (!playing || menu || e.pointerType === 'mouse') return;
-		if (chapter === 'title' || chapter === 'end') { press(easy ? 'act' : 'jump', 1); setTimeout(() => press(easy ? 'act' : 'jump', 0), 80); }
+		if (['title', 'end', 'opening', 'theft', 'grove', 'handover', 'celebrate'].includes(chapter)) { press(easy ? 'act' : 'jump', 1); setTimeout(() => press(easy ? 'act' : 'jump', 0), 80); }
 	});
 
 	function show() {
@@ -643,6 +809,8 @@ window.codeSpeed = function () {
 	}
 	window.onGameState = (p, s) => {
 		paused = p; chapter = s;
+		document.body.classList.toggle('paused', !!p);
+		if (p) dropAll();
 		// A closing scene and an end card have nothing to press but the picture itself.
 		const scene = s === 'leaving' || s === 'end';
 		if (scene) dropAll();
@@ -738,8 +906,10 @@ window.codeSpeed = function () {
 		}
 	});
 	addEventListener('blur', dropAll);
-	addEventListener('orientationchange', () => { dropAll(); setTimeout(fit, 300); });
-	addEventListener('resize', fit);
+	let wasFlat = innerWidth > innerHeight;
+	addEventListener('orientationchange', () => { wasFlat = innerWidth > innerHeight; dropAll(); fit(); setTimeout(fit, 300); });
+	addEventListener('resize', () => { const flat = innerWidth > innerHeight; if (flat !== wasFlat) { wasFlat = flat; dropAll(); } fit(); });
+	addEventListener('pagehide', () => { if (playing) { dropAll(); command('hide'); (window.gameAudio || []).forEach((c) => c.suspend()); } });
 	document.addEventListener('fullscreenchange', () => { fit(); canvas.focus(); });
 	fit();
 
@@ -823,25 +993,38 @@ window.codeSpeed = function () {
 		}
 		note.textContent = l.quiet ? 'Slow connection, still trying' : l.attempt ? 'Trying again (' + l.attempt + ' of 3)' : tapped ? 'It will start by itself' : '';
 	};
+	function markReady() {
+		if (ready) return;
+		ready = true;
+		window.readyAt = performance.now();
+		status.textContent = 'Ready';
+		note.textContent = '';
+		bar.hidden = true;
+		reveal();
+		// Persist unpacked binaries in Cache Storage after boot so they do not contend with engine.start().
+		if (window.flushCachePuts) window.flushCachePuts();
+		// Fetch Chapter I late assets (foes, boss, giant heap, village tribe) in the background.
+		if (window.levelPack) window.levelPack('ch1_late.pck');
+	}
+	window.onGameReady = markReady;
 	function run() {
-		window.loadFiles().then(([, data]) => {
+		// Start compiling WASM as soon as it begins arriving (or hits Cache Storage),
+		// in parallel with downloading and unpacking index.pck.
+		const initP = window.loadWasm().then(() => engine.init(config.executable));
+		const pckP = window.loadPck();
+		Promise.all([initP, pckP]).then(([, buffer]) => {
 			stage_ = 'prepare';
 			status.textContent = 'Preparing the game';
 			note.textContent = tapped ? 'It will start by itself' : '';
 			fill.style.width = '100%';
-			return data.arrayBuffer().then((buffer) => engine.init(config.executable).then(() => engine.preloadFile(buffer, pack)));
+			return engine.preloadFile(buffer, pack);
 		}).then(() => {
 			status.textContent = 'Starting';
 			// Start behind the cover, so the tap shows a moving picture at once.
 			// The page paces the frames (above); the engine's own cap made them uneven.
 			return engine.start({ args: ['--main-pack', pack, '--max-fps', '0'] });
 		}).then(() => {
-			ready = true;
-			window.readyAt = performance.now();
-			status.textContent = 'Ready';
-			note.textContent = '';
-			bar.hidden = true;
-			reveal();
+			if (!window.__slicedBoot) markReady();
 		}).catch((err) => { if (!window.loader.failed) fail(err); });
 	}
 	retry.addEventListener('click', () => { retry.hidden = true; stage_ = 'download'; run(); });
