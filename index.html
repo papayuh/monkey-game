@@ -25,6 +25,10 @@
 <link rel="icon" href="data:,">
 <link rel="preload" href="index.wasm.bin" as="fetch" crossorigin="anonymous">
 <link rel="preload" href="index.pck.bin" as="fetch" crossorigin="anonymous">
+<!-- The engine asks for each shader's compile status at once, which waits for that shader before the
+     next is even handed over. Unasked, they compile side by side; a failed one still fails its link,
+     which the engine checks and reports. -->
+<script>if (window.WebGL2RenderingContext) { const gl = WebGL2RenderingContext.prototype, status = gl.getShaderParameter; gl.getShaderParameter = function (shader, what) { return what === 0x8B81 ? true : status.call(this, shader, what); }; }</script>
 <style>
 	/* The cover's art, written by tools/assets/ui_art.py. */
 	:root { /*ART*/--hand: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAYCAYAAAD6S912AAAB5UlEQVR42p1VrXrjMBAc9ytYM5lZ0DBlLbvCC2sfoY9RWlh6LLSwhWUpu8KDgTY0VJjFskwHVook/zRpRZSVs6OZ3R0bOHM9ghx+ujYg90wRYEvkhobc5qeg7pdyrYrJQ0PO1AJ6KvdifBCY6SqemQGgEnjtk7Oa3JbOZBwYLcVbkjhVkTEc14YPwMA5wzRuSBj3PCN5S+QeGuDviL7h2CBd5cmrFcEMwD1zMQEkAKom3OhEMuMYr0h2v6FV5PY9450XmrJmLrqOwYf8wc54+T5eJ2yoBJ5m2B1rGG4LXfu0kSEl4M8k8kM8t463hI5dWbm5VeR6Bm6UZ2zl98DxP1/OYUW5U3QF3GqgbuTB3bXsX4FlgI976ewG5FYJeNcxWgvYPYPKeRBTR1seAd8gN/9W+fwZBjTJbP4b1S54nErgoZmx3pWK0s0guyY5ozLWMzSoSZQEW15mlmPvYRsHW3swVRP2PSN9QewMgCGvazGuxcDCqLU5wzB/wZo7u+CUbJitMKRSgFLmwct8AF4WwCaSQwKVSS19UwyLvHdedskEsGfgtozyKkT5mk7P4ATQkhRak4AHZ6yZC/B5b/sMsGVAAfhg4M4z6/h7n49JDXsv88N3+wmnZS52+S1J/gMuPvn7H7j/kCzvuenjuM8AAAAASUVORK5CYII=); --click: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIQAAAAgCAYAAADTydBfAAABeUlEQVR42u2b0ZGDIBRFcSd12ITVmJSBZcQ21mpswkbcnzBDHCWPh6xozvnKTFTgCvfBA40BANidaRzu0zjcUeJauvzwCsGniuj5z9dPK7ylN8aYumk74fNnyXV101bKkZvl+Qfq0vvlLuv9qb1b7cQhQOYQgZ4v6uFeD91rRDxez/lNjPFzijOUpstWvbXl4BDwxi3wn02Jfa7neiNKS7+HMwRicCxF6fLJSaT1wiFA5hCBWNVpCtDe9w/YGKcoXZcVZ6jIQ0DWOQSYU2RGZ0OmEo50iB6ZzqeLW8WwyoDsIcNG5Om/iSJ0qZu22lhRqOqHQ4BuleH2+GMzht4s+JEp43j4+YdCdOnXMqmuHGleAoeAsEN4ufZl5iupB+d2Bu2sOiZWl6yLa/c0DjZFHxwCxHOIt5gUu7++vD63M0hjfWBPo9PE6gN1Wa33lpNJ24lDgDn1mUrtWcgLnqmUnpyKOuGFQ8B3ft9wte9IcrUHhwAAAACAZP4A/Sb2p2DchhQAAAAASUVORK5CYII=); --tap: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAAAgCAYAAACM2F8WAAABMklEQVR42u2Z4Q2CMBCFD+McDCHTgGOUMegY2mm6RBfBP5A0DVDgroDlvT8mRnuS+3x91xJB0C3lrOmcNd3dnvuB1svq6RHVJ6rRMkkff5cmIiqrumWuE5MeXtWeuiBUWEXYwbKqi5UdXuxcbL29ZEmvFz6Hs6YZ3v9MfT9WH4Sm8lDPO6SkKVF64HhpTGVVf4c6r8BLscufSqh0x7nrLezKSiI9IIf+oYdeUuOu6k1d6ggv3eqdIPRChGpKewbQz9RRKb00/AdszZ8g9EKEqiNInfBGzfG2tfWcNay0AkJz3eXD3Ln2dMj73NufdM7KzyA09xwa203nyOWSiUkpQ0KV0Il8x8zBR01OIJTOPLFn3MXsuutZ8MJi4yS1arKRmoRAKJQ87zbevRE8FIIgCMpXP9nfitj1WOH6AAAAAElFTkSuQmCC);/*/ART*/ }
@@ -262,7 +266,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8001608, 2190752, 1, "8084fafe5132"], "ch1_late.pck": [6766204, 2245409, 1, "56e5446ae30b"]}, {"index.wasm": [12584905, 2795947, 1, "aca906974f94"], "index.pck": [10745888, 1851316, 1, "f91413d2d4e4"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8030856, 2197554, 1, "6d99bb892a2d"], "ch1_late.pck": [6766396, 2245583, 1, "7a763d68c8c8"]}, {"index.wasm": [12584905, 2795947, 1, "aca906974f94"], "index.pck": [10779412, 1855456, 1, "bd61faa018c0"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -563,7 +567,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7360672,"index.wasm":12584905},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7394164,"index.wasm":12584905},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
