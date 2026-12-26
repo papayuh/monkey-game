@@ -36,7 +36,18 @@
 	#cover { position: fixed; z-index: 5; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 0 20px; background: #050403; overflow: hidden; }
 	#mark { width: 76px; height: 96px; flex: none; background: var(--hand) center / contain no-repeat; image-rendering: pixelated; opacity: .55; }
 	/* He is there before the game is: one small picture, dark at the foot for the words. */
-	#cover { background: linear-gradient(#05040300 35%, #050403e0 78%), #050403 url(cover.jpg) center 30% / cover no-repeat; image-rendering: pixelated; justify-content: flex-end; padding-bottom: 9vh; }
+	#cover { justify-content: flex-end; padding-bottom: 9vh; }
+	/* The picture breathes, so the page moves from its first paint. */
+	#cover::before, #cover::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+	#cover::before { background: url(cover.jpg) center 30% / cover no-repeat; image-rendering: pixelated; transform-origin: 50% 55%; animation: breathe 3.2s ease-in-out infinite alternate; }
+	#cover::after { background: linear-gradient(#05040300 35%, #050403e0 78%); }
+	@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.035); } }
+	/* The opening, recorded from the game itself (tools/record_opening.py), over the canvas. */
+	#opening { position: absolute; z-index: 4; image-rendering: pixelated; background: #050403; transition: opacity .15s; }
+	body.clip .pad { visibility: hidden; }
+	/* A press shows at once, even before the script that acts on it has run. */
+	#cover:active #play { filter: brightness(1.5); }
+	#wait { position: absolute; z-index: 4; left: 50%; bottom: 6px; width: 120px; height: 2px; margin-left: -60px; background: #a51b12; animation: beat .9s ease-in-out infinite alternate; }
 	#cover.ready { cursor: pointer; }
 	#cover.ready #mark { animation: beat 2.4s steps(8) infinite alternate; }
 	@keyframes beat { from { opacity: .5; } to { opacity: 1; } }
@@ -148,6 +159,7 @@
 </style>
 </head>
 <body>
+<script>addEventListener('click', () => { window.pressedEarly = true; }, { once: true, capture: true });</script>
 <div id="wrap">
 <div id="left" class="pad">
 	<div id="hint">move</div>
@@ -157,6 +169,8 @@
 </div>
 <div id="stage">
 	<canvas id="canvas" width="1280" height="960" tabindex="0"></canvas>
+	<video id="opening" muted playsinline preload="auto" hidden></video>
+	<div id="wait" hidden></div>
 	<div id="cover">
 		<div id="mark"></div>
 		<div id="status">Downloading the game</div>
@@ -248,7 +262,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [7897116, 2293369, 1, "e7f6b5d50db7"], "ch1_late.pck": [6766204, 2245409, 1, "56e5446ae30b"]}, {"index.wasm": [14007617, 3058776, 1, "2b35371d781b"], "index.pck": [7202844, 2698128, 1, "55620b83b40f"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [7959912, 2182572, 1, "3ac3477ba807"], "ch1_late.pck": [6766204, 2245409, 1, "56e5446ae30b"]}, {"index.wasm": [12584905, 2795947, 1, "aca906974f94"], "index.pck": [10740992, 1845688, 1, "788f9384f010"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -418,10 +432,48 @@ window.codeSpeed = function () {
 			file.quiet = false;
 		}
 	}
+	// Chromium keeps the compiled engine only for a file it fetched plainly, over HTTP, and
+	// then ran. So once somebody has played a minute, the plain engine is fetched quietly
+	// (about 4.4 MB as sent); the next visit starts from it, and the ones after that skip
+	// most of the compiling. Not with data saving on, and no use in other browsers.
+	const PLAIN = "engine-7c33706ac8c1.wasm";
+	const keepsCode = !!navigator.userAgentData && !(navigator.connection && navigator.connection.saveData);
+	async function plainEngine() {
+		if (!PLAIN || !keepsCode) return null;
+		try {
+			// Asked for only where it was fetched before: the question is an error in the console otherwise.
+			if (localStorage.getItem('devol-engine') !== PLAIN) return null;
+			// Held by the browser's own cache still? Else today's copy is the quicker one.
+			const held = await real(PLAIN, { cache: 'only-if-cached', mode: 'same-origin' });
+			if (!held.ok) return null;
+			held.body.cancel();
+			const asked = real(PLAIN).then((r) => (r.ok ? r : null), () => null);
+			return await Promise.race([asked, sleep(800).then(() => null)]);
+		} catch (_) { return null; }
+	}
+	window.fetchPlainEngine = () => {
+		if (!PLAIN || !keepsCode) return;
+		real(PLAIN, { priority: 'low' }).then(async (r) => {
+			if (!r.ok) return;
+			await r.arrayBuffer();
+			localStorage.setItem('devol-engine', PLAIN);
+		}).catch(() => {});
+	};
+
 	async function get(name, file) {
 		const mime = name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
 		const cached = await cacheGet(name, file.hash);
 		if (cached) {
+			const plain = name === 'index.wasm' ? await plainEngine() : null;
+			if (plain) {
+				// The engine's loader copies the response it is given, and the browser keeps code
+				// only for the real one, so this one goes to the compiler directly.
+				const compile = WebAssembly.instantiateStreaming;
+				WebAssembly.instantiateStreaming = (copy, imports) => {
+					WebAssembly.instantiateStreaming = compile;
+					return compile.call(WebAssembly, plain, imports).catch(() => compile.call(WebAssembly, copy, imports));
+				};
+			}
 			file.got = file.br ? file.sent : file.raw;
 			tally();
 			return name.endsWith('.wasm') ? cached : await cached.arrayBuffer();
@@ -511,7 +563,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":3815676,"index.wasm":14007617},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7355792,"index.wasm":12584905},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -955,27 +1007,105 @@ window.codeSpeed = function () {
 	const fail = (err) => { cover.hidden = false; say('The game could not start. Reload the page to try again.'); console.error(err); };
 	const mb = (n) => (n / 1048576).toFixed(1);
 
+	// A first visit that taps before the engine is ready watches the opening meanwhile: a
+	// recording of the game's own. The game then goes on from its last moment.
+	const clip = document.getElementById('opening');
+	const wait = document.getElementById('wait');
+	let clipAt = 0; // when it began, 0 if it never did
+	let clipOver = false;
+	// Somebody with a saved game gets the menu, not the opening. Looked up without ever
+	// creating the game's database.
+	const savedGame = new Promise((done) => {
+		try {
+			const open = indexedDB.open('/userfs');
+			open.onupgradeneeded = () => open.transaction.abort();
+			open.onerror = (e) => { e.preventDefault(); done(false); };
+			open.onsuccess = () => {
+				const db = open.result;
+				if (!db.objectStoreNames.contains('FILE_DATA')) { db.close(); done(false); return; }
+				const keys = db.transaction('FILE_DATA').objectStore('FILE_DATA').getAllKeys();
+				keys.onsuccess = () => { db.close(); done(keys.result.some((k) => String(k).endsWith('/save.cfg'))); };
+				keys.onerror = () => { db.close(); done(true); };
+			};
+		} catch (_) { done(false); }
+	});
+	function place() {
+		Object.assign(clip.style, { left: canvas.offsetLeft + 'px', top: canvas.offsetTop + 'px', width: canvas.offsetWidth + 'px', height: canvas.offsetHeight + 'px' });
+	}
+	addEventListener('resize', () => { if (!clip.hidden) place(); });
+	function endClip() {
+		if (clipOver) return;
+		clipOver = true;
+		if (!ready) wait.hidden = false;
+		reveal();
+	}
+	function playClip() {
+		clipAt = performance.now();
+		place();
+		clip.hidden = false;
+		cover.hidden = true;
+		document.body.classList.add('clip');
+		clip.onended = endClip;
+		const no = () => { if (clipOver) return; clipAt = 0; clip.hidden = true; cover.hidden = false; document.body.classList.remove('clip'); reveal(); };
+		const started = clip.play();
+		if (started) started.catch(no);
+		clip.onerror = no;
+	}
+	// A press skips it. With the engine not there yet, the title picture comes back.
+	function skipClip(e) {
+		if (!clipAt || clipOver || performance.now() - clipAt < 350) return;
+		e.preventDefault();
+		clip.pause();
+		if (!ready) { clip.hidden = true; cover.hidden = false; document.body.classList.remove('clip'); }
+		endClip();
+	}
+	// Tapped before it arrived: it starts when it does, if the engine is still not there.
+	clip.oncanplay = () => { if (tapped && !ready && !clipAt) playClip(); };
+	clip.addEventListener('click', skipClip);
+	addEventListener('keydown', skipClip);
+	if (!/[?&](menu|chapter|noclip)\b/.test(location.search)) {
+		savedGame.then((saved) => { if (!saved) { clip.src = 'opening.mp4'; clip.load(); } });
+	}
+
 	// Tapping early is fine: it wakes the sound, and the game appears when ready.
 	function reveal() {
-		if (!ready || !tapped) return;
+		if (!ready || !tapped || (clipAt && !clipOver)) return;
+		if (clipAt) {
+			window.openingShown = true;
+			wait.hidden = true;
+			document.body.classList.remove('clip');
+			clip.hidden = false;
+			place();
+			// Three frames for the game to draw the moment the clip ends on, then fade to it.
+			requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+				clip.style.opacity = 0;
+				setTimeout(() => { clip.hidden = true; clip.removeAttribute('src'); clip.load(); }, 200);
+			})));
+		}
 		cover.hidden = true;
 		playing = true;
 		if (touch) command('touch_on');
 		canvas.focus();
 		window.playingAt = performance.now();
+		// A minute in, when the game has all it needs: ready the next visit (fetchPlainEngine).
+		setTimeout(() => (window.requestIdleCallback || setTimeout)(() => window.fetchPlainEngine()), 60000);
 	}
 	function tap() {
 		if (tapped || play.hidden) return;
 		tapped = true;
 		play.hidden = true;
 		cover.classList.remove('ready');
-		if (!ready) note.textContent = 'It will start by itself';
+		if (!ready) {
+			note.textContent = 'It will start by itself';
+			if (clip.readyState >= 3) playClip();
+		}
 		reveal();
 	}
 	// The whole black screen takes the first press.
 	cover.addEventListener('click', (e) => { if (e.target !== retry) tap(); });
 	addEventListener('keydown', (e) => { if (!cover.hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(); } });
 	cover.classList.add('ready');
+	if (window.pressedEarly) tap();
 
 	let stage_ = 'download';
 	window.loader.onchange = () => {
@@ -1007,6 +1137,7 @@ window.codeSpeed = function () {
 		if (window.levelPack) window.levelPack('ch1_late.pck');
 	}
 	window.onGameReady = markReady;
+	window.openingEnded = () => { window.controlAt = window.controlAt || performance.now(); };
 	function run() {
 		// Start compiling WASM as soon as it begins arriving (or hits Cache Storage),
 		// in parallel with downloading and unpacking index.pck.
@@ -1014,12 +1145,13 @@ window.codeSpeed = function () {
 		const pckP = window.loadPck();
 		Promise.all([initP, pckP]).then(([, buffer]) => {
 			stage_ = 'prepare';
-			status.textContent = 'Preparing the game';
+			// Words only if it drags: in the usual case the bar says enough.
+			status.textContent = '';
+			setTimeout(() => { if (!ready) status.textContent = 'Starting'; }, 8000);
 			note.textContent = tapped ? 'It will start by itself' : '';
 			fill.style.width = '100%';
 			return engine.preloadFile(buffer, pack);
 		}).then(() => {
-			status.textContent = 'Starting';
 			// Start behind the cover, so the tap shows a moving picture at once.
 			// The page paces the frames (above); the engine's own cap made them uneven.
 			return engine.start({ args: ['--main-pack', pack, '--max-fps', '0'] });
