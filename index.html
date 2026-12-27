@@ -266,7 +266,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8030856, 2197747, 1, "65f14fdfe69d"], "ch1_late.pck": [6766396, 2245583, 1, "7a763d68c8c8"]}, {"index.wasm": [12584905, 2795947, 1, "aca906974f94"], "index.pck": [10780500, 1854415, 1, "9a48d2d27d08"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8030856, 2197747, 1, "65f14fdfe69d"], "ch1_late.pck": [7305584, 2350074, 1, "e8e93ac83eaf"]}, {"index.wasm": [12584905, 2795947, 1, "aca906974f94"], "index.pck": [10780500, 1854415, 1, "9a48d2d27d08"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
