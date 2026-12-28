@@ -266,7 +266,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8036320, 2198902, 1, "b9fa4c4af92b"], "level3.pck": [5030904, 2471073, 1, "504d2445df74"], "level4.pck": [3854704, 1784938, 1, "f98c49222b73"], "level5.pck": [4850740, 1985239, 1, "8fb81645d069"], "level6.pck": [1173784, 796089, 1, "b406b70e57ab"], "ch1_late.pck": [7305712, 2350891, 1, "09af231e5664"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [10894612, 1964912, 1, "5aef6d46d0c0"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8039840, 2200282, 1, "a9dad2f1a954"], "level3.pck": [5033560, 2472040, 1, "a2bd148bd9ad"], "level4.pck": [3862384, 1786717, 1, "db5419aad9dd"], "level5.pck": [4862772, 1987743, 1, "a625e01b5f6b"], "level6.pck": [1248056, 812165, 1, "c518aaf4e153"], "ch1_late.pck": [7305744, 2350702, 1, "272d6875c58d"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [10902668, 1969167, 1, "c0ba160a4516"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -567,7 +567,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7509268,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7517308,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
