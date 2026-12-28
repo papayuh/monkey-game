@@ -1,13 +1,7 @@
-Lettering in this game is rendered from these fonts, under the SIL Open Font License 1.1.
+The lettering of the city's boards in this game is rendered from these fonts, under the SIL Open Font License 1.1.
 
-Copyright (c) 2011, Open Window (https://profiles.google.com/openwindowfonts/about),
-with Reserved Font Name "Caesar Dressing".
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
-Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
-Copyright (c) 2010, Igino Marini (mail@iginomarini.com)
-Copyright (c) 2011 by vernon adams (vern@newtypography.co.uk),
-with Reserved Font Names "Stardos" and "Stardos Stencil".
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007

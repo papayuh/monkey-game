@@ -31,7 +31,8 @@
 <script>if (window.WebGL2RenderingContext) { const gl = WebGL2RenderingContext.prototype, status = gl.getShaderParameter; gl.getShaderParameter = function (shader, what) { return what === 0x8B81 ? true : status.call(this, shader, what); }; }</script>
 <style>
 	/* The cover's art, written by tools/assets/ui_art.py. */
-	:root { /*ART*/--hand: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAYCAYAAAD6S912AAAB5UlEQVR42p1VrXrjMBAc9ytYM5lZ0DBlLbvCC2sfoY9RWlh6LLSwhWUpu8KDgTY0VJjFskwHVook/zRpRZSVs6OZ3R0bOHM9ghx+ujYg90wRYEvkhobc5qeg7pdyrYrJQ0PO1AJ6KvdifBCY6SqemQGgEnjtk7Oa3JbOZBwYLcVbkjhVkTEc14YPwMA5wzRuSBj3PCN5S+QeGuDviL7h2CBd5cmrFcEMwD1zMQEkAKom3OhEMuMYr0h2v6FV5PY9450XmrJmLrqOwYf8wc54+T5eJ2yoBJ5m2B1rGG4LXfu0kSEl4M8k8kM8t463hI5dWbm5VeR6Bm6UZ2zl98DxP1/OYUW5U3QF3GqgbuTB3bXsX4FlgI976ewG5FYJeNcxWgvYPYPKeRBTR1seAd8gN/9W+fwZBjTJbP4b1S54nErgoZmx3pWK0s0guyY5ozLWMzSoSZQEW15mlmPvYRsHW3swVRP2PSN9QewMgCGvazGuxcDCqLU5wzB/wZo7u+CUbJitMKRSgFLmwct8AF4WwCaSQwKVSS19UwyLvHdedskEsGfgtozyKkT5mk7P4ATQkhRak4AHZ6yZC/B5b/sMsGVAAfhg4M4z6/h7n49JDXsv88N3+wmnZS52+S1J/gMuPvn7H7j/kCzvuenjuM8AAAAASUVORK5CYII=); --click: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIQAAAAgCAYAAADTydBfAAABeUlEQVR42u2b0ZGDIBRFcSd12ITVmJSBZcQ21mpswkbcnzBDHCWPh6xozvnKTFTgCvfBA40BANidaRzu0zjcUeJauvzwCsGniuj5z9dPK7ylN8aYumk74fNnyXV101bKkZvl+Qfq0vvlLuv9qb1b7cQhQOYQgZ4v6uFeD91rRDxez/lNjPFzijOUpstWvbXl4BDwxi3wn02Jfa7neiNKS7+HMwRicCxF6fLJSaT1wiFA5hCBWNVpCtDe9w/YGKcoXZcVZ6jIQ0DWOQSYU2RGZ0OmEo50iB6ZzqeLW8WwyoDsIcNG5Om/iSJ0qZu22lhRqOqHQ4BuleH2+GMzht4s+JEp43j4+YdCdOnXMqmuHGleAoeAsEN4ufZl5iupB+d2Bu2sOiZWl6yLa/c0DjZFHxwCxHOIt5gUu7++vD63M0hjfWBPo9PE6gN1Wa33lpNJ24lDgDn1mUrtWcgLnqmUnpyKOuGFQ8B3ft9wte9IcrUHhwAAAACAZP4A/Sb2p2DchhQAAAAASUVORK5CYII=); --tap: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAAAgCAYAAACM2F8WAAABMklEQVR42u2Z4Q2CMBCFD+McDCHTgGOUMegY2mm6RBfBP5A0DVDgroDlvT8mRnuS+3x91xJB0C3lrOmcNd3dnvuB1svq6RHVJ6rRMkkff5cmIiqrumWuE5MeXtWeuiBUWEXYwbKqi5UdXuxcbL29ZEmvFz6Hs6YZ3v9MfT9WH4Sm8lDPO6SkKVF64HhpTGVVf4c6r8BLscufSqh0x7nrLezKSiI9IIf+oYdeUuOu6k1d6ggv3eqdIPRChGpKewbQz9RRKb00/AdszZ8g9EKEqiNInfBGzfG2tfWcNay0AkJz3eXD3Ln2dMj73NufdM7KzyA09xwa203nyOWSiUkpQ0KV0Il8x8zBR01OIJTOPLFn3MXsuutZ8MJi4yS1arKRmoRAKJQ87zbevRE8FIIgCMpXP9nfitj1WOH6AAAAAElFTkSuQmCC);/*/ART*/ }
+	/*FONT*/@font-face { font-family: Hewn; src: url(data:font/woff;base64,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); }/*FONT*/
+	:root { /*ART*/--hand: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAYCAYAAAD6S912AAAB5UlEQVR42p1VrXrjMBAc9ytYM5lZ0DBlLbvCC2sfoY9RWlh6LLSwhWUpu8KDgTY0VJjFskwHVook/zRpRZSVs6OZ3R0bOHM9ghx+ujYg90wRYEvkhobc5qeg7pdyrYrJQ0PO1AJ6KvdifBCY6SqemQGgEnjtk7Oa3JbOZBwYLcVbkjhVkTEc14YPwMA5wzRuSBj3PCN5S+QeGuDviL7h2CBd5cmrFcEMwD1zMQEkAKom3OhEMuMYr0h2v6FV5PY9450XmrJmLrqOwYf8wc54+T5eJ2yoBJ5m2B1rGG4LXfu0kSEl4M8k8kM8t463hI5dWbm5VeR6Bm6UZ2zl98DxP1/OYUW5U3QF3GqgbuTB3bXsX4FlgI976ewG5FYJeNcxWgvYPYPKeRBTR1seAd8gN/9W+fwZBjTJbP4b1S54nErgoZmx3pWK0s0guyY5ozLWMzSoSZQEW15mlmPvYRsHW3swVRP2PSN9QewMgCGvazGuxcDCqLU5wzB/wZo7u+CUbJitMKRSgFLmwct8AF4WwCaSQwKVSS19UwyLvHdedskEsGfgtozyKkT5mk7P4ATQkhRak4AHZ6yZC/B5b/sMsGVAAfhg4M4z6/h7n49JDXsv88N3+wmnZS52+S1J/gMuPvn7H7j/kCzvuenjuM8AAAAASUVORK5CYII=); --click: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAAA10lEQVR42u2ZOw6EMAwFYUVFvQfZ+5+Cg1DTQrVNpHwIDn6BmRJCkJU3SjDDAAAAb2UML2zrspc8OH9/Y+p+bJ7cc9bzedVTOv5DBn2ZziYlHF+b6Nb0Ug8GeBuQS8o/EbFxaib0Vg8GqOwBud06lxx1WtdTOw8GqBpQe17u3YxWyY+9BwN6MwBsDcMAZ1gAg4Rf2UdYAAx4Ntu67KmTEgugegoKeyKlPRblJLasp7bHhAHq3wHWvR+rP1R392ysTGAPUDMgTJp3Qq2/PNXrwQAAAAAAcOAAiXSIPC0k2loAAAAASUVORK5CYII=); --tap: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAAAgCAYAAACmaK65AAAAmElEQVR42u2WMRKAIAwEwbGy9iH+/xU+xNpWCyclJMEIFrutzIW5O5CUAADK5PPYrwihZd1y7bt1TpSOV3eiCw/z1wO8Ccp6LcHWfZR0aYTcEd4krUlpTRAd6zrvvry6NKLXHaElYW1G6xyrLo0Y1Yjo5KN0acSoRoyGd8Tf/xpRZ/ztS5RGYARGYARGYARGYARGAAAAdOMGVxlANeAh4CUAAAAASUVORK5CYII=);/*/ART*/ }
 	html, body { margin: 0; height: 100%; overflow: hidden; background: #050403; color: #8f7d5c; font: 13px/1.5 Georgia, "Times New Roman", serif; }
 	body { display: flex; flex-direction: column; align-items: center; }
 	#stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #050403; }
@@ -55,7 +56,7 @@
 	#cover.ready { cursor: pointer; }
 	#cover.ready #mark { animation: beat 2.4s steps(8) infinite alternate; }
 	@keyframes beat { from { opacity: .5; } to { opacity: 1; } }
-	#status, #note { min-height: 1.5em; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: #6e5f45; }
+	#status, #note { min-height: 1.5em; font: 11px/1.5 Hewn, Georgia, serif; text-transform: uppercase; color: #8f7d5c; }
 	#slow { max-width: 46em; color: #e0b050; font-size: 12px; line-height: 1.35; }
 	#bar { width: min(160px, 100%); height: 2px; background: #1c120d; }
 	#fill { height: 100%; width: 0; background: #a51b12; }
@@ -67,7 +68,7 @@
 	#fps { position: fixed; z-index: 9; left: env(safe-area-inset-left); top: env(safe-area-inset-top); margin: 0; padding: 6px 8px;
 		font: 15px/1.35 ui-monospace, Menlo, Consolas, monospace; color: #fff; background: #000c; pointer-events: none;
 		max-width: 92vw; white-space: pre-wrap; overflow-wrap: anywhere; }
-	#sound { position: fixed; z-index: 6; left: 0; right: 0; bottom: 10px; text-align: center; color: #e2cda7; font-size: 13px; pointer-events: none; }
+	#sound { position: fixed; z-index: 6; left: 0; right: 0; bottom: 10px; text-align: center; color: #e2cda7; font: 12px/1.5 Hewn, Georgia, serif; pointer-events: none; }
 	#wrap { flex: 1; min-height: 0; width: 100%; display: flex; }
 	.pad { display: none; position: relative; z-index: 1; touch-action: none; }
 	/* Touch: controls live in the space round the picture, never over it. */
@@ -89,7 +90,7 @@
 		/* Under the picture, where nothing is, so a screenshot shows both. */
 		body.touch #fps { top: calc(env(safe-area-inset-top) + 75vw + 76px); font-size: 12px; background: none; }
 	}
-	.pad button { position: absolute; padding: 0; border-radius: 50%; touch-action: none; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #b9a17b; background: #140d09e6; border: 1px solid #4a3020; }
+	.pad button { position: absolute; padding: 0; border-radius: 50%; touch-action: none; font: 12px/1.2 Hewn, Georgia, serif; text-transform: uppercase; color: #d8c6a0; background: #140d09e6; border: 1px solid #4a3020; }
 	.pad button.down { background: #a51b12; color: #e2cda7; transform: scale(.94); }
 	@keyframes hint-pulse { 0%, 100% { border-color: #4a3020; } 50% { border-color: #e0b050; } }
 	.pad button.hint { animation: hint-pulse 1.2s ease-in-out infinite; }
@@ -99,7 +100,7 @@
 	   left of it, ROLL up and left, HEAVY above. Measured in --u, which fit() sets to the
 	   room there is: 1 in a column of 132 by 292 px, up to 1.3. */
 	.fight { --d: 56; width: calc(var(--d) * var(--u, 1) * 1px); height: calc(var(--d) * var(--u, 1) * 1px);
-		right: calc((var(--x) - var(--d) / 2) * var(--u, 1) * 1px); bottom: calc((var(--y) - var(--d) / 2) * var(--u, 1) * 1px); font-size: calc(var(--u, 1) * 12px) !important; letter-spacing: .06em !important; }
+		right: calc((var(--x) - var(--d) / 2) * var(--u, 1) * 1px); bottom: calc((var(--y) - var(--d) / 2) * var(--u, 1) * 1px); font-size: calc(var(--u, 1) * 12px) !important; }
 	#b-light.fight { --d: 74; --x: 38; --y: 46; font-size: calc(var(--u, 1) * 15px) !important; border-color: #7a4a30; }
 	#b-jump { --d: 56; --x: 104; --y: 30; }
 	#b-dodge { --d: 56; --x: 104; --y: 92; }
@@ -114,6 +115,8 @@
 	#b-grab[data-kind="foe"] { border-color: #d04030; }
 	#b-grab span { position: absolute; left: 0; right: 0; bottom: 2px; font-size: 9px; letter-spacing: 0; }
 	body:not(.easy) #b-act, body.easy #b-jump, body.easy #b-dodge, body.easy #b-grab { display: none; }
+	/* Level 6 lends him this button to jump with, where EASY leaves him no other. */
+	body:not(.easy) #b-eat[data-now="jump"] { display: none; }
 	#b-act { width: 68px; height: 68px; right: 86px; bottom: 46px; font-size: 13px !important; }
 	body.easy #b-light { width: 84px; height: 84px; right: 2px; bottom: 12px; font-size: 15px !important; }
 	body.easy #b-heavy { width: 68px; height: 68px; right: 4px; bottom: 104px; }
@@ -126,7 +129,7 @@
 	#b-special.ready { border-color: #e0b050; }
 	#b-pause { width: 56px; height: 56px; right: 8px; top: 6px; }
 	#b-restart, #b-full { border-radius: 8px !important; min-height: 56px; }
-	#b-restart { right: 68px; top: 6px; width: min(76px, calc(100% - 68px)); font-size: 10px; letter-spacing: .04em; line-height: 1.2; }
+	#b-restart { right: 68px; top: 6px; width: min(76px, calc(100% - 68px)); font-size: 10px; }
 	#b-full { left: 8px; top: 6px; width: 96px; }
 	#b-buzz { border-radius: 8px !important; min-height: 56px; left: 8px; top: 68px; width: 76px; line-height: 1.2; }
 	@media (orientation: portrait) {
@@ -151,7 +154,7 @@
 	#base { width: 112px; height: 112px; margin: -56px 0 0 -56px; border: 2px solid #4a3020; }
 	#knob { width: 48px; height: 48px; margin: -24px 0 0 -24px; background: #6e5f45; }
 	#base.sprint { border-color: #b9a17b; }
-	#hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #8a7657; font-size: 12px; pointer-events: none; transition: opacity 1.5s; }
+	#hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #b09a74; font: 12px/1.2 Hewn, Georgia, serif; pointer-events: none; transition: opacity 1.5s; }
 	#hint.learned { opacity: 0; }
 	/* A title or pause screen is up: the picture alone, the controls away. */
 	body.menu .pad, body.scene .pad { visibility: hidden; }
@@ -266,7 +269,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8039840, 2200282, 1, "a9dad2f1a954"], "level3.pck": [5033560, 2472040, 1, "a2bd148bd9ad"], "level4.pck": [3862384, 1786717, 1, "db5419aad9dd"], "level5.pck": [4862772, 1987743, 1, "a625e01b5f6b"], "level6.pck": [1248056, 812165, 1, "c518aaf4e153"], "ch1_late.pck": [7305744, 2350702, 1, "272d6875c58d"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [10902668, 1969167, 1, "c0ba160a4516"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8035676, 2199208, 1, "7a7b2d7669c1"], "level3.pck": [5028064, 2471318, 1, "c5af3d3c41fe"], "level4.pck": [4447672, 2012769, 1, "e18bd6b6f947"], "level5.pck": [4931648, 2002890, 1, "54d5d6365426"], "level6.pck": [2925772, 1861383, 1, "60a3da9fbae0"], "ch1_late.pck": [7303856, 2350777, 1, "7631d85b984d"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [10875164, 1947238, 1, "a5b5ff2fc87c"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -567,7 +570,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7517308,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7490044,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -888,7 +891,7 @@ window.codeSpeed = function () {
 	window.onButtons = (names) => {
 		for (const b of actions) {
 			b.dataset.word ??= b.textContent;
-			b.textContent = names?.[b.dataset.action] ?? b.dataset.word;
+			b.textContent = b.dataset.now = names?.[b.dataset.action] ?? b.dataset.word;
 			if (names && b.dataset.action in names) b.hidden = false;
 		}
 		if (named && !names) { eatBtn.hidden = specialBtn.hidden = nextBtn.hidden = true; }
