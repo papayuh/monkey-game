@@ -21,7 +21,6 @@
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preload" href="cover.jpg" as="image">
 <link rel="icon" href="data:,">
 <link rel="preload" href="index.wasm.bin" as="fetch" crossorigin="anonymous">
 <link rel="preload" href="index.pck.bin" as="fetch" crossorigin="anonymous">
@@ -37,46 +36,63 @@
 	body { display: flex; flex-direction: column; align-items: center; }
 	#stage { flex: 1; min-height: 0; width: 100%; position: relative; display: flex; align-items: center; justify-content: center; background: #050403; }
 	#canvas { display: block; aspect-ratio: 4 / 3; image-rendering: pixelated; outline: none; background: #050403; }
-	/* A black screen with the handprint until the first press, which also lets sound start. */
-	#cover { position: fixed; z-index: 5; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 0 20px; background: #050403; overflow: hidden; }
-	/* His hand fills with red as the game comes in; whole, it beats and waits for the press. */
-	#mark { position: relative; width: 76px; height: 96px; flex: none; opacity: .9; }
-	#mark::before, #mark::after { content: ''; position: absolute; inset: 0; background: var(--hand) center / contain no-repeat; image-rendering: pixelated; }
-	#mark::before { filter: brightness(.3); }
-	#mark::after { clip-path: inset(calc(100% - var(--in, 0%)) 0 0 0); transition: clip-path .25s linear; }
-	/* He is there before the game is: one small picture, dark at the foot for the words. */
-	#cover { justify-content: flex-end; padding-bottom: 9vh; }
-	/* The picture is the opening's own first (tools/record_opening.py) and lies just where the game will,
-	   so that the cover melts into it. Its light breathes from the first paint. Who has been here before
-	   comes to the title instead, and sees only the hand. */
-	#cover::before, #cover::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-	#cover::before { inset: auto; left: var(--x, 0); top: var(--y, 0); width: var(--w, 100%); height: var(--h, 100%); background: url(cover.jpg) center / contain no-repeat; image-rendering: pixelated; animation: breathe 2.6s ease-in-out infinite alternate; }
-	body.back #cover::before { display: none; }
-	#cover { transition: opacity .35s; }
+	/* The title screen: the game's own picture to every edge, its name, one line. Nothing else.
+	   Art and logo come from tools/title_art.py. */
+	#cover { position: fixed; z-index: 5; inset: 0; overflow: hidden; container-type: size; background: #050102; transition: opacity .6s ease-out; }
 	#cover.gone { opacity: 0; pointer-events: none; }
-	/* The pressed word keeps its room, or the hand would slip down as it goes. */
-	#cover #play[hidden] { display: block !important; visibility: hidden; }
-	#cover.gone::before { animation-play-state: paused; }
-	#cover::after { background: linear-gradient(#05040300 35%, #050403e0 78%); }
-	@keyframes breathe { from { filter: brightness(1); } to { filter: brightness(.74); } }
+	#cover.ready { cursor: pointer; }
+	/* The picture is as large as it takes to reach every edge, and the name keeps its place on it
+	   (--a its shape; --ny, --nw where the name lies). It drifts: a transform, so it goes on
+	   moving while the engine holds the page. */
+	#scene { --a: 2; --nx: 51.5%; --ny: 27%; --nw: 42%; position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+		width: max(100vw, 100vh * var(--a)); height: max(100vh, 100vw / var(--a));
+		width: max(100cqw, 100cqh * var(--a)); height: max(100cqh, 100cqw / var(--a));
+		transform-origin: 50% 34%; animation: drift 12s ease-in-out infinite alternate; transition: scale .6s ease-in; }
+	@media (max-aspect-ratio: 8/5) { #scene { --a: 1.3333; --nx: 50%; --ny: 25%; --nw: 56%; } }
+	@media (max-aspect-ratio: 1/1) { #scene { --a: .75; --ny: 20%; --nw: 76%; } }
+	@media (max-aspect-ratio: 13/20) { #scene { --a: .5; --ny: 17%; --nw: 88%; } }
+	#cover.gone #scene { scale: 1.09; }
+	#art { display: block; width: 100%; height: 100%; object-fit: cover; }
+	#name { position: absolute; left: var(--nx); top: var(--ny); width: var(--nw); aspect-ratio: 1548 / 464; translate: -50% -50%; }
+	#name img { position: absolute; inset: 0; width: 100%; height: 100%; }
+	/* The only progress: the hand in the O fills from the wrist, and beats until it is whole. */
+	#fire { clip-path: inset(calc(18% + (1 - var(--p, 0)) * 57%) 0 22% 0); transition: clip-path 1.6s cubic-bezier(.2, .7, .3, 1); animation: beat .8s ease-in-out infinite alternate; }
+	#cover.lit #fire { animation: none; transition-duration: .3s; }
+	#embers { position: absolute; inset: 0; pointer-events: none; }
+	#embers i { position: absolute; top: 100%; width: 3px; height: 7px; border-radius: 2px; background: #ffb060; box-shadow: 0 0 8px 2px #e8400c; opacity: 0; animation: rise 7s linear infinite; }
+	#embers i:nth-child(2n) { width: 2px; height: 4px; animation-duration: 9.5s; }
+	#embers i:nth-child(3n) { animation-duration: 5.5s; }
+	#embers i:nth-child(1) { left: 6%; animation-delay: -1s; } #embers i:nth-child(2) { left: 13%; animation-delay: -6s; }
+	#embers i:nth-child(3) { left: 21%; animation-delay: -3s; } #embers i:nth-child(4) { left: 29%; animation-delay: -8s; }
+	#embers i:nth-child(5) { left: 37%; animation-delay: -2s; } #embers i:nth-child(6) { left: 44%; animation-delay: -5s; }
+	#embers i:nth-child(7) { left: 52%; animation-delay: -4.5s; } #embers i:nth-child(8) { left: 60%; animation-delay: -.5s; }
+	#embers i:nth-child(9) { left: 68%; animation-delay: -2.6s; } #embers i:nth-child(10) { left: 74%; animation-delay: -7s; }
+	#embers i:nth-child(11) { left: 83%; animation-delay: -3.8s; } #embers i:nth-child(12) { left: 91%; animation-delay: -5.4s; }
+	@keyframes rise { 0% { transform: translate(0, 0); opacity: 0; } 10% { opacity: .9; } 55% { transform: translate(3vw, -52vh); opacity: .7; } 100% { transform: translate(-1vw, -96vh); opacity: 0; } }
+	@keyframes drift { from { transform: scale(1); } to { transform: scale(1.045); } }
+	/* One quiet line. */
+	#play { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 4.5vh); width: max-content; margin: 0 auto; padding: 12px 24px 12px calc(24px + .42em);
+		font: 600 clamp(14px, 2.5vmin, 23px)/1 Optima, Candara, "Gill Sans", "Trebuchet MS", sans-serif; letter-spacing: .42em; text-transform: uppercase; color: #f8e6c2; white-space: nowrap;
+		text-shadow: 0 1px 2px #000, 0 0 10px #000, 0 0 22px #14030a; animation: call 1.6s ease-in-out infinite alternate; }
+	/* A hair of light either side of the words, and dark under them, whatever lies behind. */
+	#play::before, #play::after { content: ''; position: absolute; top: 50%; width: 7vmin; height: 1px; background: linear-gradient(90deg, #f8e6c200, #f8e6c2a0); }
+	#play::before { right: 100%; } #play::after { left: calc(100% - .2em); scale: -1 1; }
+	#cover::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 17vh; background: linear-gradient(#05010200, #050102d9); pointer-events: none; }
+	#words, #play { z-index: 1; }
+	@keyframes call { from { opacity: .5; } to { opacity: 1; } }
 	/* The opening, recorded from the game itself (tools/record_opening.py), over the canvas. */
 	#opening { position: absolute; z-index: 4; image-rendering: pixelated; background: #050403; transition: opacity .15s; }
 	body.clip .pad { visibility: hidden; }
 	/* A press shows at once, even before the script that acts on it has run. */
-	#cover:active #play { filter: brightness(1.5); }
+	#cover:active #play { filter: brightness(1.6); }
 	#wait { position: absolute; z-index: 4; left: 50%; bottom: 6px; width: 120px; height: 2px; margin-left: -60px; background: #a51b12; animation: beat .9s ease-in-out infinite alternate; }
-	#cover.ready { cursor: pointer; }
-	#cover.ready #mark { animation: beat 2.4s steps(8) infinite alternate; }
 	@keyframes beat { from { opacity: .5; } to { opacity: 1; } }
-	#status, #note { min-height: 1.5em; font: 11px/1.5 Hewn, Georgia, serif; text-transform: uppercase; color: #8f7d5c; }
+	/* Words only when it fails or crawls. */
+	#words { position: absolute; left: 0; right: 0; bottom: 12vh; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 20px; text-align: center; text-shadow: 0 1px 3px #000, 0 0 10px #000; pointer-events: none; }
+	#words button { pointer-events: auto; }
+	#status, #note { font: 12px/1.5 Hewn, Georgia, serif; text-transform: uppercase; color: #e2cda7; }
 	#slow { max-width: 46em; color: #e0b050; font-size: 12px; line-height: 1.35; }
-	/* Words only when it drags or fails: the hand says the rest. */
-	#cover:not(.told) #status { visibility: hidden; }
-	#bar { display: none; width: min(160px, 100%); height: 2px; background: #1c120d; }
-	#fill { height: 100%; width: 0; background: #a51b12; }
 	button { font: inherit; color: #e2cda7; background: none; border: 0; cursor: pointer; }
-	#play { flex: none; width: 160px; height: 40px; padding: 0; font-size: 0; background: var(--click) center / 116px no-repeat; image-rendering: pixelated; }
-	body.touch #play { background-image: var(--tap); background-size: 76px; }
 	#retry { letter-spacing: .2em; text-transform: uppercase; padding: 8px 20px; }
 	[hidden] { display: none !important; }
 	#fps { position: fixed; z-index: 9; left: env(safe-area-inset-left); top: env(safe-area-inset-top); margin: 0; padding: 6px 8px;
@@ -180,7 +196,7 @@
 </style>
 </head>
 <body>
-<script>addEventListener('click', () => { window.pressedEarly = true; }, { once: true, capture: true });</script>
+<script>for (const e of ['click', 'keydown']) addEventListener(e, () => { window.pressedEarly = true; }, { once: true, capture: true });</script>
 <div id="wrap">
 <div id="left" class="pad">
 	<div id="hint">move</div>
@@ -193,13 +209,23 @@
 	<video id="opening" muted playsinline preload="auto" hidden></video>
 	<div id="wait" hidden></div>
 	<div id="cover">
-		<div id="mark"></div>
-		<div id="status">Downloading the game</div>
-		<div id="bar"><div id="fill"></div></div>
-		<div id="note"></div>
-		<div id="slow" hidden></div>
-		<button id="play" type="button">Click to play</button>
-		<button id="retry" type="button" hidden>Retry</button>
+		<div id="scene">
+			<picture>
+				<source media="(max-aspect-ratio: 13/20)" srcset="title_tall.webp">
+				<source media="(max-aspect-ratio: 1/1)" srcset="title_book.webp">
+				<source media="(max-aspect-ratio: 8/5)" srcset="title_pad.webp">
+				<img id="art" src="title_wide.webp" alt="" fetchpriority="high">
+			</picture>
+			<div id="name"><img id="logo" src="logo.webp" alt="DEVOL" fetchpriority="high"><img id="fire" src="logo_hand.webp" alt=""></div>
+		</div>
+		<div id="embers"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+		<div id="words">
+			<div id="status"></div>
+			<div id="note"></div>
+			<div id="slow" hidden></div>
+			<button id="retry" type="button" hidden>Retry</button>
+		</div>
+		<button id="play" type="button">Press any key</button>
 	</div>
 </div>
 <div id="right" class="pad">
@@ -224,6 +250,12 @@
 	const Real = window.AudioContext || window.webkitAudioContext;
 	if (!Real) return;
 	const made = window.gameAudio = [];
+	// The first sound device of a visit holds the page for a quarter of a second or more while the
+	// browser starts its sound service. A silent, muted element starts that service without holding
+	// anything, and the engine's device then costs next to nothing.
+	const hush = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==');
+	hush.muted = true;
+	Promise.resolve(hush.play()).catch(() => {});
 	window.AudioContext = class extends Real { constructor(o) { super(o); made.push(this); } };
 	for (const type of ['pointerdown', 'keydown']) {
 		addEventListener(type, () => made.forEach((c) => { if (c.state !== 'running') c.resume(); }), true);
@@ -283,7 +315,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8869740, 2186452, 1, "0658e577f9c7"], "level3.pck": [7060184, 3713894, 1, "7643ac2ca30e"], "level4.pck": [4848852, 2347697, 1, "c2c8d3f9af0a"], "level5.pck": [5849544, 2423887, 1, "8f6493ff3fe1"], "level6.pck": [3444824, 2036684, 1, "582d16f1b18a"], "ch1_late.pck": [7152980, 2133222, 1, "121c95eb8bf4"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [13585700, 2391250, 1, "aa0f4f579da0"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8869740, 2188380, 1, "f71ff38593bf"], "level3.pck": [7060184, 3712972, 1, "8e6668bbcaab"], "level4.pck": [4848852, 2348514, 1, "03aad3841fb1"], "level5.pck": [5849544, 2423402, 1, "eee51b401278"], "level6.pck": [3444824, 2037154, 1, "798d8f0fa2d6"], "ch1_late.pck": [7152980, 2133124, 1, "3c34e69bdeda"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [2451692, 1060796, 1, "682730290d5d"], "art.pck": [11134348, 1328521, 1, "ef40ce50cb55"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -357,16 +389,22 @@ window.codeSpeed = function () {
 		}
 		return brotliScriptP;
 	}
-	let workerUrl = null;
-	function unpackWorker(buf) {
+	// Asked for alongside the first file it has to unpack, so that it is there when that file is.
+	let workerUrlP = null;
+	function unpackerUrl() {
+		if (!workerUrlP) {
+			const own = 'self.onmessage=function(e){try{var out=BrotliDecode(new Int8Array(e.data));self.postMessage(out.buffer,[out.buffer]);}catch(err){self.postMessage({err:String(err)});}};';
+			workerUrlP = real('brotli.js').then((r) => (r.ok ? r.text() : Promise.reject(new Error('brotli.js ' + r.status)))).then(
+				(code) => URL.createObjectURL(new Blob([code, '\n', own], { type: 'text/javascript' })));
+			workerUrlP.catch(() => { workerUrlP = null; });
+		}
+		return workerUrlP;
+	}
+	async function unpackWorker(buf) {
+		const url = await unpackerUrl();
 		return new Promise((resolve, reject) => {
 			try {
-				if (!workerUrl) {
-					const src = 'importScripts(' + JSON.stringify(new URL('brotli.js', location.href).href) + ');' +
-						'self.onmessage=function(e){try{var out=BrotliDecode(new Int8Array(e.data));self.postMessage(out.buffer,[out.buffer]);}catch(err){self.postMessage({err:String(err)});}};';
-					workerUrl = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-				}
-				const w = new Worker(workerUrl);
+				const w = new Worker(url);
 				w.onmessage = (e) => {
 					w.terminate();
 					if (e.data && e.data.err) reject(new Error(e.data.err));
@@ -400,7 +438,8 @@ window.codeSpeed = function () {
 				file.got += chunk.byteLength;
 				tally();
 				ctrl.enqueue(chunk);
-			}
+			},
+			flush() { if (window.loadArt) window.loadArt(); }
 		});
 		const unpacked = res.body.pipeThrough(meter).pipeThrough(new DecompressionStream('brotli'));
 		const [forEngine, forCache] = unpacked.tee();
@@ -415,6 +454,7 @@ window.codeSpeed = function () {
 	}
 
 	async function once(name, file) {
+		if (file.br && !nativeBr) unpackerUrl().catch(() => {});
 		const stop = new AbortController();
 		let last = performance.now();
 		const watch = setInterval(() => {
@@ -438,6 +478,7 @@ window.codeSpeed = function () {
 			}
 			const want = file.br ? file.sent : file.raw;
 			if (want && file.got < want) throw new Error(name + ' cut short');
+			if (name === 'index.wasm') window.loadArt();
 			let ab;
 			if (parts.length === 1 && parts[0].byteOffset === 0 && parts[0].byteLength === parts[0].buffer.byteLength) {
 				ab = parts[0].buffer;
@@ -485,6 +526,7 @@ window.codeSpeed = function () {
 		const mime = name.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
 		const cached = await cacheGet(name, file.hash);
 		if (cached) {
+			if (name === 'index.wasm') { window.loadArt(); }
 			const plain = name === 'index.wasm' ? await plainEngine() : null;
 			if (plain) {
 				// The engine's loader copies the response it is given, and the browser keeps code
@@ -559,10 +601,17 @@ window.codeSpeed = function () {
 			const [raw, sent, br, hash] = SIZES[name];
 			p = packs[name] = { how: 'coming', bytes: null };
 			get(name, { raw, sent, br, hash: hash || '', got: 0, attempt: 0, quiet: false })
-				.then((b) => { p.bytes = b; p.how = 'here'; }, () => { p.how = 'failed'; });
+				.then((b) => { p.bytes = b; p.how = 'here'; }, () => {
+					p.how = 'failed';
+					// The game waits for this one behind the title (levels/main.gd asks again): say why.
+					if (name === 'art.pck' && !window.readyAt) document.getElementById('status').textContent = 'The connection dropped. Still trying.';
+				});
 		}
 		return p.how;
 	};
+	// The first level's models and textures (tools/split_pck.py). Asked for once the engine
+	// itself is in, so the engine has the whole line first and starts while these come.
+	window.loadArt = () => window.levelPack('art.pck');
 	window.levelPackBytes = function (name) { const p = packs[name]; const b = p.bytes; p.bytes = null; p.how = 'failed'; return b; }; // asked for again only if it would not open
 	window.fetch = function (input, init) {
 		const name = String(input.url || input).split('?')[0].split('/').pop();
@@ -584,28 +633,27 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10191556,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10191748,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
 	const status = document.getElementById('status');
-	const bar = document.getElementById('bar');
 	const play = document.getElementById('play');
 	let playing = false;
 
 	const note = document.getElementById('note');
 	const retry = document.getElementById('retry');
-	const fill = document.getElementById('fill');
+	// How far in: the hand in the O of the name.
+	const fill = (p) => cover.style.setProperty('--p', p.toFixed(3));
 	let tapped = false;
 	let ready = false;
 	// The cover melts into what lies under it; it is away for good when that is done.
 	function leave() {
 		cover.classList.add('gone');
-		setTimeout(() => { if (cover.classList.contains('gone')) cover.hidden = true; }, 360);
+		setTimeout(() => { if (cover.classList.contains('gone')) cover.hidden = true; }, 620);
 	}
 	function comeBack() { cover.classList.remove('gone'); cover.hidden = false; }
-	setTimeout(() => cover.classList.add('told'), 7000);
-	function say(text) { cover.classList.add('told'); status.textContent = text; note.textContent = ''; bar.hidden = true; play.hidden = true; }
+	function say(text) { status.textContent = text; note.textContent = ''; play.hidden = true; }
 	// With the JIT off (Vanadium's default) the game runs in an interpreter, many times slower.
 	const SLOW = 5;
 	let speed = 0;
@@ -628,6 +676,10 @@ window.codeSpeed = function () {
 		}, 400);
 	}
 	setTimeout(checkSpeed, 0);
+	Promise.all([...document.querySelectorAll('#art, #logo')].map((i) => i.decode()))
+		.then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+		performance.mark('title');
+	})), () => {});
 	// ?fps at the end of the address: a readout for a screenshot. Nothing is sent anywhere.
 	if (/[?&]fps\b/.test(location.search)) {
 		const box = document.getElementById('fps');
@@ -707,8 +759,6 @@ window.codeSpeed = function () {
 		document.body.style.setProperty('--lift', (flat ? 0 : Math.max(0, Math.min(innerHeight * .06, high - 292 * u))).toFixed(0) + 'px');
 		stage.style.width = touch ? w + 'px' : '';
 		stage.style.height = touch ? Math.floor(w * 3 / 4) + 'px' : '';
-		const at = canvas.getBoundingClientRect();
-		for (const [k, v] of [['--x', at.left], ['--y', at.top], ['--w', at.width], ['--h', at.height]]) cover.style.setProperty(k, v + 'px');
 	}
 	const command = (c) => { if (window.godotCmd) window.godotCmd(c); };
 	const press = (action, strength) => { if (window.godotInput) window.godotInput(action, strength); };
@@ -944,7 +994,9 @@ window.codeSpeed = function () {
 		if (!on) { dropAll(); window.onHint(''); }
 		touch = on;
 		document.body.classList.toggle('touch', on);
-		play.textContent = on ? 'Tap to play' : 'Click to play';
+		// The words are changed in place: a new text node under a pressed finger or pointer loses
+		// the click in WebKit.
+		play.firstChild.data = on ? 'Tap' : 'Press any key';
 		command(on ? 'touch_on' : 'touch_off');
 		fit();
 	}
@@ -1089,6 +1141,8 @@ window.codeSpeed = function () {
 		leave();
 		document.body.classList.add('clip');
 		clip.onended = endClip;
+		// A little quick: it is cover for the engine, and nobody is to wait on it once that is in.
+		clip.playbackRate = ready ? 1.5 : 1.2;
 		const no = () => { if (clipOver) return; clipAt = 0; clip.hidden = true; comeBack(); document.body.classList.remove('clip'); reveal(); };
 		const started = clip.play();
 		if (started) started.catch(no);
@@ -1096,7 +1150,7 @@ window.codeSpeed = function () {
 	}
 	// A press skips it. With the engine not there yet, the title picture comes back.
 	function skipClip(e) {
-		if (!clipAt || clipOver || performance.now() - clipAt < 350) return;
+		if (!clipAt || clipOver || e.repeat || performance.now() - clipAt < 350) return;
 		e.preventDefault();
 		clip.pause();
 		if (!ready) { clip.hidden = true; comeBack(); document.body.classList.remove('clip'); }
@@ -1138,15 +1192,16 @@ window.codeSpeed = function () {
 		tapped = true;
 		play.hidden = true;
 		cover.classList.remove('ready');
-		if (!ready) {
-			note.textContent = 'It will start by itself';
-			if (clip.readyState >= 3) playClip();
-		}
+		if (!ready && clip.readyState >= 3) playClip();
 		reveal();
 	}
-	// The whole black screen takes the first press.
+	// The whole picture takes the first press, and so does any key that is not the browser's own.
 	cover.addEventListener('click', (e) => { if (e.target !== retry) tap(); });
-	addEventListener('keydown', (e) => { if (!cover.hidden && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); tap(); } });
+	addEventListener('keydown', (e) => {
+		if (cover.hidden || cover.classList.contains('gone') || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(F\d+|Tab|Shift|CapsLock|Escape)$/.test(e.key)) return;
+		e.preventDefault();
+		tap();
+	});
 	cover.classList.add('ready');
 	if (window.pressedEarly) tap();
 
@@ -1155,27 +1210,25 @@ window.codeSpeed = function () {
 		const l = window.loader;
 		if (stage_ !== 'download') return;
 		if (l.failed) {
-			cover.classList.add('told');
 			status.textContent = 'The download failed.';
 			note.textContent = 'Check the connection.';
 			retry.hidden = false;
 			return;
 		}
-		if (l.total) {
-			status.textContent = 'Downloading ' + mb(l.done) + ' of ' + mb(l.total) + ' MB';
-			fill.style.width = Math.round(100 * l.done / l.total) + '%';
-			cover.style.setProperty('--in', Math.round(92 * l.done / l.total) + '%');
-		}
-		note.textContent = l.quiet ? 'Slow connection, still trying' : l.attempt ? 'Trying again (' + l.attempt + ' of 3)' : tapped ? 'It will start by itself' : '';
+		if (l.total) fill(.8 * l.done / l.total);
+		status.textContent = '';
+		note.textContent = l.quiet ? 'Slow connection, still trying' : l.attempt ? 'Trying again (' + l.attempt + ' of 3)' : '';
 	};
 	function markReady() {
 		if (ready) return;
 		ready = true;
 		window.readyAt = performance.now();
+		// The game is here: what is left of the film runs quicker, and he is steered sooner.
+		clip.playbackRate = 1.5;
 		status.textContent = '';
-		cover.style.setProperty('--in', '100%');
 		note.textContent = '';
-		bar.hidden = true;
+		fill(1);
+		cover.classList.add('lit');
 		reveal();
 		// Persist unpacked binaries in Cache Storage after boot so they do not contend with engine.start().
 		if (window.flushCachePuts) window.flushCachePuts();
@@ -1187,15 +1240,15 @@ window.codeSpeed = function () {
 	function run() {
 		// Start compiling WASM as soon as it begins arriving (or hits Cache Storage),
 		// in parallel with downloading and unpacking index.pck.
-		const initP = window.loadWasm().then(() => engine.init(config.executable));
-		const pckP = window.loadPck();
+		const initP = window.loadWasm().then(() => { window.loadArt(); return engine.init(config.executable); });
+		// A chapter asked for by address is changed to at once: its art has to be here first.
+		const asked = /[?&](chapter|stage)=/.test(location.search);
+		const artHere = () => new Promise((done) => { (function look() { if (window.levelPack('art.pck') === 'coming') setTimeout(look, 50); else done(); })(); });
+		const pckP = window.loadPck().then((b) => (asked ? initP.then(artHere).then(() => b) : b));
 		Promise.all([initP, pckP]).then(([, buffer]) => {
 			stage_ = 'prepare';
-			// Words only if it drags: in the usual case the bar says enough.
-			status.textContent = '';
-			setTimeout(() => { if (!ready) status.textContent = 'Starting'; }, 8000);
-			note.textContent = tapped ? 'It will start by itself' : '';
-			fill.style.width = '100%';
+			// The engine gives no count of its own: the hand creeps the rest of the way.
+			fill(.96);
 			return engine.preloadFile(buffer, pack);
 		}).then(() => {
 			// Start behind the cover, so the tap shows a moving picture at once.
