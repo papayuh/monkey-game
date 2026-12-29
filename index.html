@@ -422,7 +422,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8870028, 2186685, 1, "3fca2640c524"], "level3.pck": [7060216, 3713379, 1, "17125019074a"], "level4.pck": [4959528, 2445503, 1, "2a2101b445ac"], "level5.pck": [5855560, 2424504, 1, "569c1747c3b2"], "level6.pck": [3489620, 2077559, 1, "792bc577a88e"], "ch1_late.pck": [7153044, 2132780, 1, "8817df0cfb39"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [1877604, 592565, 1, "6e6e33ff440c"], "art.pck": [11713360, 1796831, 1, "7cbed37e21b4"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8877516, 2188385, 1, "6ab47db492a7"], "level3.pck": [7064792, 3714148, 1, "6148a0b81c0f"], "level4.pck": [4959560, 2445006, 1, "ab5b54000134"], "level5.pck": [5855592, 2425644, 1, "31ad3ce0f3da"], "level6.pck": [3489652, 2077598, 1, "bef34cd37c91"], "ch1_late.pck": [7153076, 2131883, 1, "c4ca85522c53"]}, {"index.wasm": [14007617, 3059835, 1, "db91dfaaa9cd"], "index.pck": [1883196, 593465, 1, "1f3bc3b00e75"], "art.pck": [11713360, 1797393, 1, "11bb4ecfcead"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -607,7 +607,7 @@ window.codeSpeed = function () {
 	// then ran. So once somebody has played a minute, the plain engine is fetched quietly
 	// (about 4.4 MB as sent); the next visit starts from it, and the ones after that skip
 	// most of the compiling. Not with data saving on, and no use in other browsers.
-	const PLAIN = "engine-f2daf8a3ab32.wasm";
+	const PLAIN = "engine-eeb1be30ce69.wasm";
 	const keepsCode = !!navigator.userAgentData && !(navigator.connection && navigator.connection.saveData);
 	async function plainEngine() {
 		if (!PLAIN || !keepsCode) return null;
@@ -752,7 +752,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10196656,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10202200,"index.wasm":14007617},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -1342,6 +1342,7 @@ window.codeSpeed = function () {
 	function tap() {
 		if (tapped || play.hidden) return;
 		tapped = true;
+		window.pressed = true;
 		play.hidden = true;
 		cover.classList.remove('ready');
 		if (!ready && clip.readyState >= 3) playClip();
