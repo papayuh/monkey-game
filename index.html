@@ -162,7 +162,7 @@
 	#words, #play { z-index: 1; }
 	@keyframes call { from { opacity: .5; } to { opacity: 1; } }
 	/* The opening, recorded from the game itself (tools/record_opening.py), over the canvas. */
-	#opening { position: absolute; z-index: 4; image-rendering: pixelated; object-fit: cover; background: #050403; transition: opacity .4s ease-in-out; }
+	#opening { position: absolute; z-index: 4; image-rendering: pixelated; background: #050403; object-fit: cover; transition: opacity .4s ease-in-out; }
 	body.clip .pad { visibility: hidden; }
 	/* A press shows at once, even before the script that acts on it has run. */
 	#cover:active #play { filter: brightness(1.6); }
@@ -422,7 +422,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8870028, 2187397, 1, "c43d97814b3b"], "level3.pck": [7060216, 3713994, 1, "4c452d894ce0"], "level4.pck": [4848980, 2347559, 1, "61f704b4d841"], "level5.pck": [5849608, 2422714, 1, "0026443fbb0e"], "level6.pck": [3445272, 2036774, 1, "8b462b55aea5"], "ch1_late.pck": [7153044, 2132244, 1, "ccfc7cf4f03e"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [2456264, 1061595, 1, "a22d66c8fe2a"], "art.pck": [11134348, 1328521, 1, "ef40ce50cb55"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8870028, 2186526, 1, "166578a27c08"], "level3.pck": [7060216, 3712848, 1, "b57c5f982fdb"], "level4.pck": [4848980, 2348448, 1, "4681a90dfa13"], "level5.pck": [5849608, 2423282, 1, "af9dba2b9b2e"], "level6.pck": [3445272, 2037558, 1, "4f5ab9ab1642"], "ch1_late.pck": [7153044, 2132934, 1, "f493c15ed7d2"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [2456264, 1061612, 1, "1be64caf7d50"], "art.pck": [11134348, 1327250, 1, "98fa2aed95da"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -752,7 +752,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10196304,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10196288,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
