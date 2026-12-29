@@ -31,7 +31,7 @@
 <script>if (window.WebGL2RenderingContext) { const gl = WebGL2RenderingContext.prototype, status = gl.getShaderParameter; gl.getShaderParameter = function (shader, what) { return what === 0x8B81 ? true : status.call(this, shader, what); }; }</script>
 <style>
 	/* The cover's art, written by tools/assets/ui_art.py. */
-	/*FONT*/@font-face { font-family: Hewn; src: url(data:font/woff;base64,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); }/*FONT*/
+	/*FONT*/@font-face { font-family: Hewn; src: url(data:font/woff;base64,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); }/*FONT*/
 	:root { /*ART*/--hand: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAYCAYAAAD6S912AAAB5UlEQVR42p1VrXrjMBAc9ytYM5lZ0DBlLbvCC2sfoY9RWlh6LLSwhWUpu8KDgTY0VJjFskwHVook/zRpRZSVs6OZ3R0bOHM9ghx+ujYg90wRYEvkhobc5qeg7pdyrYrJQ0PO1AJ6KvdifBCY6SqemQGgEnjtk7Oa3JbOZBwYLcVbkjhVkTEc14YPwMA5wzRuSBj3PCN5S+QeGuDviL7h2CBd5cmrFcEMwD1zMQEkAKom3OhEMuMYr0h2v6FV5PY9450XmrJmLrqOwYf8wc54+T5eJ2yoBJ5m2B1rGG4LXfu0kSEl4M8k8kM8t463hI5dWbm5VeR6Bm6UZ2zl98DxP1/OYUW5U3QF3GqgbuTB3bXsX4FlgI976ewG5FYJeNcxWgvYPYPKeRBTR1seAd8gN/9W+fwZBjTJbP4b1S54nErgoZmx3pWK0s0guyY5ozLWMzSoSZQEW15mlmPvYRsHW3swVRP2PSN9QewMgCGvazGuxcDCqLU5wzB/wZo7u+CUbJitMKRSgFLmwct8AF4WwCaSQwKVSS19UwyLvHdedskEsGfgtozyKkT5mk7P4ATQkhRak4AHZ6yZC/B5b/sMsGVAAfhg4M4z6/h7n49JDXsv88N3+wmnZS52+S1J/gMuPvn7H7j/kCzvuenjuM8AAAAASUVORK5CYII=); --click: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAgCAYAAADtwH1UAAAA10lEQVR42u2ZOw6EMAwFYUVFvQfZ+5+Cg1DTQrVNpHwIDn6BmRJCkJU3SjDDAAAAb2UML2zrspc8OH9/Y+p+bJ7cc9bzedVTOv5DBn2ZziYlHF+b6Nb0Ug8GeBuQS8o/EbFxaib0Vg8GqOwBud06lxx1WtdTOw8GqBpQe17u3YxWyY+9BwN6MwBsDcMAZ1gAg4Rf2UdYAAx4Ntu67KmTEgugegoKeyKlPRblJLasp7bHhAHq3wHWvR+rP1R392ysTGAPUDMgTJp3Qq2/PNXrwQAAAAAAcOAAiXSIPC0k2loAAAAASUVORK5CYII=); --tap: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEIAAAAgCAYAAACmaK65AAAAmElEQVR42u2WMRKAIAwEwbGy9iH+/xU+xNpWCyclJMEIFrutzIW5O5CUAADK5PPYrwihZd1y7bt1TpSOV3eiCw/z1wO8Ccp6LcHWfZR0aYTcEd4krUlpTRAd6zrvvry6NKLXHaElYW1G6xyrLo0Y1Yjo5KN0acSoRoyGd8Tf/xpRZ/ztS5RGYARGYARGYARGYARGAAAAdOMGVxlANeAh4CUAAAAASUVORK5CYII=);/*/ART*/ }
 	html, body { margin: 0; height: 100%; overflow: hidden; background: #050403; color: #8f7d5c; font: 13px/1.5 Georgia, "Times New Roman", serif; }
 	body { display: flex; flex-direction: column; align-items: center; }
@@ -39,14 +39,26 @@
 	#canvas { display: block; aspect-ratio: 4 / 3; image-rendering: pixelated; outline: none; background: #050403; }
 	/* A black screen with the handprint until the first press, which also lets sound start. */
 	#cover { position: fixed; z-index: 5; inset: 0; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 0 20px; background: #050403; overflow: hidden; }
-	#mark { width: 76px; height: 96px; flex: none; background: var(--hand) center / contain no-repeat; image-rendering: pixelated; opacity: .55; }
+	/* His hand fills with red as the game comes in; whole, it beats and waits for the press. */
+	#mark { position: relative; width: 76px; height: 96px; flex: none; opacity: .9; }
+	#mark::before, #mark::after { content: ''; position: absolute; inset: 0; background: var(--hand) center / contain no-repeat; image-rendering: pixelated; }
+	#mark::before { filter: brightness(.3); }
+	#mark::after { clip-path: inset(calc(100% - var(--in, 0%)) 0 0 0); transition: clip-path .25s linear; }
 	/* He is there before the game is: one small picture, dark at the foot for the words. */
 	#cover { justify-content: flex-end; padding-bottom: 9vh; }
-	/* The picture breathes, so the page moves from its first paint. */
+	/* The picture is the opening's own first (tools/record_opening.py) and lies just where the game will,
+	   so that the cover melts into it. Its light breathes from the first paint. Who has been here before
+	   comes to the title instead, and sees only the hand. */
 	#cover::before, #cover::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-	#cover::before { background: url(cover.jpg) center 30% / cover no-repeat; image-rendering: pixelated; transform-origin: 50% 55%; animation: breathe 3.2s ease-in-out infinite alternate; }
+	#cover::before { inset: auto; left: var(--x, 0); top: var(--y, 0); width: var(--w, 100%); height: var(--h, 100%); background: url(cover.jpg) center / contain no-repeat; image-rendering: pixelated; animation: breathe 2.6s ease-in-out infinite alternate; }
+	body.back #cover::before { display: none; }
+	#cover { transition: opacity .35s; }
+	#cover.gone { opacity: 0; pointer-events: none; }
+	/* The pressed word keeps its room, or the hand would slip down as it goes. */
+	#cover #play[hidden] { display: block !important; visibility: hidden; }
+	#cover.gone::before { animation-play-state: paused; }
 	#cover::after { background: linear-gradient(#05040300 35%, #050403e0 78%); }
-	@keyframes breathe { from { transform: scale(1); } to { transform: scale(1.035); } }
+	@keyframes breathe { from { filter: brightness(1); } to { filter: brightness(.74); } }
 	/* The opening, recorded from the game itself (tools/record_opening.py), over the canvas. */
 	#opening { position: absolute; z-index: 4; image-rendering: pixelated; background: #050403; transition: opacity .15s; }
 	body.clip .pad { visibility: hidden; }
@@ -58,7 +70,9 @@
 	@keyframes beat { from { opacity: .5; } to { opacity: 1; } }
 	#status, #note { min-height: 1.5em; font: 11px/1.5 Hewn, Georgia, serif; text-transform: uppercase; color: #8f7d5c; }
 	#slow { max-width: 46em; color: #e0b050; font-size: 12px; line-height: 1.35; }
-	#bar { width: min(160px, 100%); height: 2px; background: #1c120d; }
+	/* Words only when it drags or fails: the hand says the rest. */
+	#cover:not(.told) #status { visibility: hidden; }
+	#bar { display: none; width: min(160px, 100%); height: 2px; background: #1c120d; }
 	#fill { height: 100%; width: 0; background: #a51b12; }
 	button { font: inherit; color: #e2cda7; background: none; border: 0; cursor: pointer; }
 	#play { flex: none; width: 160px; height: 40px; padding: 0; font-size: 0; background: var(--click) center / 116px no-repeat; image-rendering: pixelated; }
@@ -269,7 +283,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8035676, 2199208, 1, "7a7b2d7669c1"], "level3.pck": [5028064, 2471318, 1, "c5af3d3c41fe"], "level4.pck": [4447672, 2012769, 1, "e18bd6b6f947"], "level5.pck": [4931648, 2002890, 1, "54d5d6365426"], "level6.pck": [2925772, 1861383, 1, "60a3da9fbae0"], "ch1_late.pck": [7303856, 2350777, 1, "7631d85b984d"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [10875164, 1947238, 1, "a5b5ff2fc87c"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8869740, 2186590, 1, "0f073a5cff0a"], "level3.pck": [7058456, 3712340, 1, "60201f5cf6d5"], "level4.pck": [4828456, 2342402, 1, "adba7dde0176"], "level5.pck": [5849800, 2424462, 1, "3815d4da5e1a"], "level6.pck": [3443480, 2037450, 1, "3118bf19a7d0"], "ch1_late.pck": [7152980, 2132468, 1, "81758a738a96"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [13585636, 2390219, 1, "6f3432d08c6a"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -570,7 +584,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":7490044,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10191492,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -584,7 +598,14 @@ window.codeSpeed = function () {
 	const fill = document.getElementById('fill');
 	let tapped = false;
 	let ready = false;
-	function say(text) { status.textContent = text; note.textContent = ''; bar.hidden = true; play.hidden = true; }
+	// The cover melts into what lies under it; it is away for good when that is done.
+	function leave() {
+		cover.classList.add('gone');
+		setTimeout(() => { if (cover.classList.contains('gone')) cover.hidden = true; }, 360);
+	}
+	function comeBack() { cover.classList.remove('gone'); cover.hidden = false; }
+	setTimeout(() => cover.classList.add('told'), 7000);
+	function say(text) { cover.classList.add('told'); status.textContent = text; note.textContent = ''; bar.hidden = true; play.hidden = true; }
 	// With the JIT off (Vanadium's default) the game runs in an interpreter, many times slower.
 	const SLOW = 5;
 	let speed = 0;
@@ -686,6 +707,8 @@ window.codeSpeed = function () {
 		document.body.style.setProperty('--lift', (flat ? 0 : Math.max(0, Math.min(innerHeight * .06, high - 292 * u))).toFixed(0) + 'px');
 		stage.style.width = touch ? w + 'px' : '';
 		stage.style.height = touch ? Math.floor(w * 3 / 4) + 'px' : '';
+		const at = canvas.getBoundingClientRect();
+		for (const [k, v] of [['--x', at.left], ['--y', at.top], ['--w', at.width], ['--h', at.height]]) cover.style.setProperty(k, v + 'px');
 	}
 	const command = (c) => { if (window.godotCmd) window.godotCmd(c); };
 	const press = (action, strength) => { if (window.godotInput) window.godotInput(action, strength); };
@@ -1024,7 +1047,7 @@ window.codeSpeed = function () {
 	config.onExit = (code) => { playing = false; window.engineExit = code; };
 	const engine = new Engine(config);
 	const pack = config.mainPack || config.executable + '.pck';
-	const fail = (err) => { cover.hidden = false; say('The game could not start. Reload the page to try again.'); console.error(err); };
+	const fail = (err) => { comeBack(); say('The game could not start. Reload the page to try again.'); console.error(err); };
 	const mb = (n) => (n / 1048576).toFixed(1);
 
 	// A first visit that taps before the engine is ready watches the opening meanwhile: a
@@ -1063,10 +1086,10 @@ window.codeSpeed = function () {
 		clipAt = performance.now();
 		place();
 		clip.hidden = false;
-		cover.hidden = true;
+		leave();
 		document.body.classList.add('clip');
 		clip.onended = endClip;
-		const no = () => { if (clipOver) return; clipAt = 0; clip.hidden = true; cover.hidden = false; document.body.classList.remove('clip'); reveal(); };
+		const no = () => { if (clipOver) return; clipAt = 0; clip.hidden = true; comeBack(); document.body.classList.remove('clip'); reveal(); };
 		const started = clip.play();
 		if (started) started.catch(no);
 		clip.onerror = no;
@@ -1076,7 +1099,7 @@ window.codeSpeed = function () {
 		if (!clipAt || clipOver || performance.now() - clipAt < 350) return;
 		e.preventDefault();
 		clip.pause();
-		if (!ready) { clip.hidden = true; cover.hidden = false; document.body.classList.remove('clip'); }
+		if (!ready) { clip.hidden = true; comeBack(); document.body.classList.remove('clip'); }
 		endClip();
 	}
 	// Tapped before it arrived: it starts when it does, if the engine is still not there.
@@ -1084,7 +1107,7 @@ window.codeSpeed = function () {
 	clip.addEventListener('click', skipClip);
 	addEventListener('keydown', skipClip);
 	if (!/[?&](menu|chapter|noclip)\b/.test(location.search)) {
-		savedGame.then((saved) => { if (!saved) { clip.src = 'opening.mp4'; clip.load(); } });
+		savedGame.then((saved) => { if (saved) document.body.classList.add('back'); else { clip.src = 'opening.mp4'; clip.load(); } });
 	}
 
 	// Tapping early is fine: it wakes the sound, and the game appears when ready.
@@ -1102,7 +1125,7 @@ window.codeSpeed = function () {
 				setTimeout(() => { clip.hidden = true; clip.removeAttribute('src'); clip.load(); }, 200);
 			})));
 		}
-		cover.hidden = true;
+		leave();
 		playing = true;
 		if (touch) command('touch_on');
 		canvas.focus();
@@ -1132,6 +1155,7 @@ window.codeSpeed = function () {
 		const l = window.loader;
 		if (stage_ !== 'download') return;
 		if (l.failed) {
+			cover.classList.add('told');
 			status.textContent = 'The download failed.';
 			note.textContent = 'Check the connection.';
 			retry.hidden = false;
@@ -1140,6 +1164,7 @@ window.codeSpeed = function () {
 		if (l.total) {
 			status.textContent = 'Downloading ' + mb(l.done) + ' of ' + mb(l.total) + ' MB';
 			fill.style.width = Math.round(100 * l.done / l.total) + '%';
+			cover.style.setProperty('--in', Math.round(92 * l.done / l.total) + '%');
 		}
 		note.textContent = l.quiet ? 'Slow connection, still trying' : l.attempt ? 'Trying again (' + l.attempt + ' of 3)' : tapped ? 'It will start by itself' : '';
 	};
@@ -1147,7 +1172,8 @@ window.codeSpeed = function () {
 		if (ready) return;
 		ready = true;
 		window.readyAt = performance.now();
-		status.textContent = 'Ready';
+		status.textContent = '';
+		cover.style.setProperty('--in', '100%');
 		note.textContent = '';
 		bar.hidden = true;
 		reveal();

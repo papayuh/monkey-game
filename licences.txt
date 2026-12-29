@@ -1,3 +1,11 @@
+Godot Engine  -  MIT License  -  (c) 2014-present Godot Engine contributors, (c) 2007-2014 Juan Linietsky, Ariel Manzur
+
+Anton  -  SIL Open Font License 1.1  -  Copyright 2020 The Anton Project Authors
+
+Archivo Black  -  SIL Open Font License 1.1  -  Copyright 2017 The Archivo Black Project Authors
+
+== Anton and Archivo Black ==
+
 The lettering of the city's boards in this game is rendered from these fonts, under the SIL Open Font License 1.1.
 
 Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
@@ -90,7 +98,7 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
-Godot Engine, MIT licence:
+== Godot Engine, MIT License ==
 
 Copyright (c) 2014-present Godot Engine contributors.
 Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur.
