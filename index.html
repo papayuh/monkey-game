@@ -28,6 +28,87 @@
      next is even handed over. Unasked, they compile side by side; a failed one still fails its link,
      which the engine checks and reports. -->
 <script>if (window.WebGL2RenderingContext) { const gl = WebGL2RenderingContext.prototype, status = gl.getShaderParameter; gl.getShaderParameter = function (shader, what) { return what === 0x8B81 ? true : status.call(this, shader, what); }; }</script>
+<!-- The browser compiles a graphics program when it is linked, and the engine asks after each at
+     once, so it gets them one by one. warm.gz (tools/warm_list.py) holds what level 1 links,
+     in order: as the engine's links match it, the ones to come are linked ahead in the same
+     context, several at a time, and handed over when the engine asks. Text that differs by a
+     letter is simply linked by the engine as before. -->
+<script>
+(function () {
+	const GL = window.WebGL2RenderingContext;
+	if (!GL) return;
+	const P = GL.prototype, link = P.linkProgram, seen = P.getProgramParameter, fetched = window.fetch.bind(window);
+	let list = null, found = 0;
+	// Asked for once the engine is in (below), so that it takes nothing from the title or the film.
+	window.loadWarm = () => {
+		window.loadWarm = null;
+		if (!window.DecompressionStream) return;
+		fetched('warm.gz').then((r) => (r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null)).then((d) => {
+			if (!d) return;
+			d.at = new Map();
+			d.programs.forEach((p, i) => { const k = p.n.join(); d.at.set(k, (d.at.get(k) || []).concat(i)); });
+			list = d;
+		}).catch(() => {});
+	};
+	function later(gl, j) {
+		if (j >= list.programs.length || gl.isContextLost()) return;
+		if (window.playingAt && !list.programs[j].used) ahead(gl, list.programs[j]);
+		setTimeout(() => later(gl, window.playingAt ? j + 1 : j), 60);
+	}
+	// A program's two texts from the list's lines: pairs of first line and how many.
+	const text = (runs) => { const out = []; for (let i = 0; i < runs.length; i += 2) out.push(list.lines.slice(runs[i], runs[i] + runs[i + 1]).join('\n')); return out.join('\n'); };
+	const texts = (e) => e.text || (e.text = [text(e.v), text(e.f)]);
+	function ahead(gl, e) {
+		if (e.done) return;
+		e.done = true;
+		const program = gl.createProgram();
+		texts(e).forEach((src, i) => {
+			const shader = gl.createShader(i ? gl.FRAGMENT_SHADER : gl.VERTEX_SHADER);
+			gl.shaderSource(shader, src);
+			gl.compileShader(shader);
+			gl.attachShader(program, shader);
+			gl.deleteShader(shader);
+		});
+		if (e.t) gl.transformFeedbackVaryings(program, e.t[0], e.t[1]);
+		link.call(gl, program);
+		e.program = program;
+		e.gl = gl;
+	}
+	P.shaderSource = ((own) => function (shader, src) { shader.text = src; return own.call(this, shader, src); })(P.shaderSource);
+	// Kept vertex first: the engine attaches the fragment shader before the other.
+	P.createShader = ((own) => function (type) { const shader = own.call(this, type); if (shader) shader.kind = type; return shader; })(P.createShader);
+	P.attachShader = ((own) => function (program, shader) { (program.texts || (program.texts = ['', '']))[shader.kind === this.VERTEX_SHADER ? 0 : 1] = shader.text; return own.call(this, program, shader); })(P.attachShader);
+	P.transformFeedbackVaryings = ((own) => function (program, names, mode) { program.varyings = names.join(); return own.call(this, program, names, mode); })(P.transformFeedbackVaryings);
+	P.linkProgram = function (program) {
+		const t = program.texts;
+		if (list && t && t[0] && t[1] && this.getExtension('KHR_parallel_shader_compile')) {
+			const i = (list.at.get(t[0].length + ',' + t[1].length) || []).find((j) => {
+				const e = list.programs[j];
+				return !e.used && (e.t ? e.t[0].join() : undefined) === program.varyings && texts(e)[0] === t[0] && texts(e)[1] === t[1];
+			});
+			if (i !== undefined) {
+				const e = list.programs[i];
+				e.used = true;
+				// A few ahead at first; all that the start draws once it is clear that this game is
+				// the list's; and once he steers the rest, a few at a time.
+				const to = ++found < 6 ? Math.min(i + 16, list.early) : list.early;
+				for (let j = i + 1; j < to; j++) if (!list.programs[j].used) ahead(this, list.programs[j]);
+				if (found === 6) later(this, list.early);
+				if (e.program && e.gl === this && seen.call(this, e.program, this.LINK_STATUS)) { program.ready = e.program; window.linkedAhead = (window.linkedAhead || 0) + 1; return; }
+			}
+		}
+		return link.call(this, program);
+	};
+	// Whatever is asked of the engine's program is asked of the one linked ahead.
+	for (const name of ['useProgram', 'getProgramParameter', 'getProgramInfoLog', 'getUniformLocation', 'getAttribLocation', 'getActiveUniform', 'getActiveAttrib', 'getUniformBlockIndex', 'uniformBlockBinding', 'getActiveUniforms', 'getUniformIndices', 'getActiveUniformBlockParameter', 'getActiveUniformBlockName', 'getTransformFeedbackVarying', 'getFragDataLocation', 'deleteProgram', 'isProgram']) {
+		const own = P[name];
+		P[name] = function (program, a, b) {
+			if (!program || !program.ready) return own.apply(this, arguments);
+			return own.call(this, program.ready, ...Array.prototype.slice.call(arguments, 1));
+		};
+	}
+})();
+</script>
 <style>
 	/* The cover's art, written by tools/assets/ui_art.py. */
 	/*FONT*/@font-face { font-family: Hewn; src: url(data:font/woff;base64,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); }/*FONT*/
@@ -81,7 +162,7 @@
 	#words, #play { z-index: 1; }
 	@keyframes call { from { opacity: .5; } to { opacity: 1; } }
 	/* The opening, recorded from the game itself (tools/record_opening.py), over the canvas. */
-	#opening { position: absolute; z-index: 4; image-rendering: pixelated; background: #050403; transition: opacity .15s; }
+	#opening { position: absolute; z-index: 4; image-rendering: pixelated; object-fit: cover; background: #050403; transition: opacity .4s ease-in-out; }
 	body.clip .pad { visibility: hidden; }
 	/* A press shows at once, even before the script that acts on it has run. */
 	#cover:active #play { filter: brightness(1.6); }
@@ -268,13 +349,21 @@
 	const Real = window.AudioContext || window.webkitAudioContext;
 	if (!Real) return;
 	const made = window.gameAudio = [];
-	// The first sound device of a visit holds the page for a quarter of a second or more while the
-	// browser starts its sound service. A silent, muted element starts that service without holding
-	// anything, and the engine's device then costs next to nothing.
+	// The first sound device of a visit holds the page, up to half a second, while the browser
+	// starts its sound service. A silent, muted element gets that service going early. Where a
+	// context can be opened with no speaker and given one after (setSinkId: Chrome, Edge), the
+	// engine's device never waits at all; the sound follows a moment later.
+	const late = 'setSinkId' in Real.prototype;
 	const hush = new Audio('data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==');
 	hush.muted = true;
 	Promise.resolve(hush.play()).catch(() => {});
-	window.AudioContext = class extends Real { constructor(o) { super(o); made.push(this); } };
+	window.AudioContext = class extends Real {
+		constructor(o) {
+			super(late ? Object.assign({ sinkId: { type: 'none' } }, o) : o);
+			if (late) this.setSinkId('').catch((err) => console.warn(String(err)));
+			made.push(this);
+		}
+	};
 	for (const type of ['pointerdown', 'keydown']) {
 		addEventListener(type, () => made.forEach((c) => { if (c.state !== 'running') c.resume(); }), true);
 	}
@@ -333,7 +422,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8870028, 2187230, 1, "fd58b7cd3ecc"], "level3.pck": [7060216, 3712568, 1, "85d9ee3925e5"], "level4.pck": [4848980, 2347270, 1, "96a05db53135"], "level5.pck": [5849608, 2423305, 1, "5ead7efee76d"], "level6.pck": [3445272, 2037194, 1, "d132808bbb6c"], "ch1_late.pck": [7153044, 2132244, 1, "ccfc7cf4f03e"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [2456264, 1061912, 1, "cf98e2dcabe3"], "art.pck": [11134348, 1328521, 1, "ef40ce50cb55"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8870028, 2187397, 1, "c43d97814b3b"], "level3.pck": [7060216, 3713994, 1, "4c452d894ce0"], "level4.pck": [4848980, 2347559, 1, "61f704b4d841"], "level5.pck": [5849608, 2422714, 1, "0026443fbb0e"], "level6.pck": [3445272, 2036774, 1, "8b462b55aea5"], "ch1_late.pck": [7153044, 2132244, 1, "ccfc7cf4f03e"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [2456264, 1061595, 1, "a22d66c8fe2a"], "art.pck": [11134348, 1328521, 1, "ef40ce50cb55"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -411,13 +500,15 @@ window.codeSpeed = function () {
 	let workerUrlP = null;
 	function unpackerUrl() {
 		if (!workerUrlP) {
-			const own = 'self.onmessage=function(e){try{var out=BrotliDecode(new Int8Array(e.data));self.postMessage(out.buffer,[out.buffer]);}catch(err){self.postMessage({err:String(err)});}};';
+			const own = 'self.onmessage=function(e){var fail=function(err){self.postMessage({err:String(err)});};var open=function(b){var out=BrotliDecode(new Int8Array(b));self.postMessage(out.buffer,[out.buffer]);};'
+				+ 'if(e.data.url)fetch(e.data.url).then(function(r){if(!r.ok)throw new Error(r.status);return r.arrayBuffer();}).then(open).catch(fail);else{try{open(e.data);}catch(err){fail(err);}}};';
 			workerUrlP = real('brotli.js').then((r) => (r.ok ? r.text() : Promise.reject(new Error('brotli.js ' + r.status)))).then(
 				(code) => URL.createObjectURL(new Blob([code, '\n', own], { type: 'text/javascript' })));
 			workerUrlP.catch(() => { workerUrlP = null; });
 		}
 		return workerUrlP;
 	}
+	// A packed buffer to unpack, or { url } to fetch and unpack.
 	async function unpackWorker(buf) {
 		const url = await unpackerUrl();
 		return new Promise((resolve, reject) => {
@@ -429,7 +520,7 @@ window.codeSpeed = function () {
 					else resolve(e.data);
 				};
 				w.onerror = (err) => { w.terminate(); reject(err); };
-				w.postMessage(buf, [buf]);
+				w.postMessage(buf, buf.url ? [] : [buf]);
 			} catch (err) { reject(err); }
 		});
 	}
@@ -562,6 +653,16 @@ window.codeSpeed = function () {
 		if (name === 'index.wasm' && file.br && nativeBr && typeof TransformStream !== 'undefined') {
 			try { return await fetchStreamedWasm(name, file); } catch (err) { console.warn(String(err)); }
 		}
+		// The art arrives while the engine's start holds the page, so a worker fetches it as
+		// well as unpacking it: this thread would not look at it until the engine let go. Should
+		// that fail, or say nothing for long, the loop below fetches it as it always did.
+		if (name === 'art.pck' && file.br && !nativeBr) {
+			try {
+				const ab = await Promise.race([unpackWorker({ url: new URL(name + '.bin', location.href).href }), sleep(45000).then(() => { throw new Error(name + ' silent'); })]);
+				cachePut(name, file.hash, ab.slice(0), mime);
+				return ab;
+			} catch (err) { console.warn(String(err)); }
+		}
 		for (let go = 0; go <= 3; go++) {
 			file.attempt = go;
 			try {
@@ -619,17 +720,17 @@ window.codeSpeed = function () {
 			const [raw, sent, br, hash] = SIZES[name];
 			p = packs[name] = { how: 'coming', bytes: null };
 			get(name, { raw, sent, br, hash: hash || '', got: 0, attempt: 0, quiet: false })
-				.then((b) => { p.bytes = b; p.how = 'here'; }, () => {
+				.then((b) => { p.bytes = b; p.how = 'here'; if (name === 'art.pck' && window.onArt) window.onArt(true); }, () => {
 					p.how = 'failed';
 					// The game waits for this one behind the title (levels/main.gd asks again): say why.
-					if (name === 'art.pck' && !window.readyAt) document.getElementById('status').textContent = 'The connection dropped. Still trying.';
+					if (name === 'art.pck' && window.onArt) window.onArt(false);
 				});
 		}
 		return p.how;
 	};
 	// The first level's models and textures (tools/split_pck.py). Asked for once the engine
 	// itself is in, so the engine has the whole line first and starts while these come.
-	window.loadArt = () => window.levelPack('art.pck');
+	window.loadArt = () => { if (window.loadWarm) window.loadWarm(); return window.levelPack('art.pck'); };
 	window.levelPackBytes = function (name) { const p = packs[name]; const b = p.bytes; p.bytes = null; p.how = 'failed'; return b; }; // asked for again only if it would not open
 	window.fetch = function (input, init) {
 		const name = String(input.url || input).split('?')[0].split('/').pop();
@@ -1158,11 +1259,30 @@ window.codeSpeed = function () {
 		Object.assign(clip.style, { left: canvas.offsetLeft + 'px', top: canvas.offsetTop + 'px', width: canvas.offsetWidth + 'px', height: canvas.offsetHeight + 'px' });
 	}
 	addEventListener('resize', () => { if (!clip.hidden) place(); });
+	// The first level's art would not come: the title says so, with a button. The game goes on
+	// asking by itself (levels/main.gd), and the line goes when the art is here.
+	let artGone = false;
+	function artLine() {
+		if (!artGone || ready || (clipAt && !clipOver)) return;
+		comeBack();
+		document.body.classList.remove('clip');
+		wait.hidden = true;
+		status.textContent = 'The pictures did not arrive.';
+		note.textContent = 'Check the connection.';
+		retry.hidden = false;
+	}
+	window.onArt = (here) => {
+		if (ready) return;
+		if (here && artGone) { retry.hidden = true; status.textContent = note.textContent = ''; if (clipOver) wait.hidden = false; }
+		artGone = !here;
+		artLine();
+	};
 	function endClip() {
 		if (clipOver) return;
 		clipOver = true;
 		if (!ready) wait.hidden = false;
 		reveal();
+		artLine();
 	}
 	function playClip() {
 		clipAt = performance.now();
@@ -1171,8 +1291,8 @@ window.codeSpeed = function () {
 		leave();
 		document.body.classList.add('clip');
 		clip.onended = endClip;
-		// A little quick: it is cover for the engine, and nobody is to wait on it once that is in.
-		clip.playbackRate = ready ? 1.5 : 1.2;
+		// A little quick: it is only cover for the engine, and is left the moment that is in.
+		clip.playbackRate = 1.2;
 		const no = () => { if (clipOver) return; clipAt = 0; clip.hidden = true; comeBack(); document.body.classList.remove('clip'); reveal(); };
 		const started = clip.play();
 		if (started) started.catch(no);
@@ -1194,19 +1314,21 @@ window.codeSpeed = function () {
 		savedGame.then((saved) => { if (saved) document.body.classList.add('back'); else { clip.src = 'opening.mp4'; clip.load(); } });
 	}
 
-	// Tapping early is fine: it wakes the sound, and the game appears when ready.
+	// Tapping early is fine: it wakes the sound, and the game appears when ready. The film
+	// never holds him: the game takes over wherever it has got to, and it runs on as it fades.
 	function reveal() {
-		if (!ready || !tapped || (clipAt && !clipOver)) return;
+		if (!ready || !tapped || window.playingAt) return;
 		if (clipAt) {
+			clipOver = true;
 			window.openingShown = true;
 			wait.hidden = true;
 			document.body.classList.remove('clip');
 			clip.hidden = false;
 			place();
-			// Three frames for the game to draw the moment the clip ends on, then fade to it.
+			// Three frames for the game to draw the moment the whole film ends on, then fade to it.
 			requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => {
 				clip.style.opacity = 0;
-				setTimeout(() => { clip.hidden = true; clip.removeAttribute('src'); clip.load(); }, 200);
+				setTimeout(() => { clip.hidden = true; clip.removeAttribute('src'); clip.load(); }, 450);
 			})));
 		}
 		leave();
@@ -1253,8 +1375,6 @@ window.codeSpeed = function () {
 		if (ready) return;
 		ready = true;
 		window.readyAt = performance.now();
-		// The game is here: what is left of the film runs quicker, and he is steered sooner.
-		clip.playbackRate = 1.5;
 		status.textContent = '';
 		note.textContent = '';
 		fill(1);
@@ -1288,7 +1408,12 @@ window.codeSpeed = function () {
 			if (!window.__slicedBoot) markReady();
 		}).catch((err) => { if (!window.loader.failed) fail(err); });
 	}
-	retry.addEventListener('click', () => { retry.hidden = true; stage_ = 'download'; run(); });
+	retry.addEventListener('click', () => {
+		retry.hidden = true;
+		if (artGone) { status.textContent = 'Trying again.'; note.textContent = ''; window.levelPack('art.pck', true); return; }
+		stage_ = 'download';
+		run();
+	});
 	window.loader.onchange();
 	run();
 })();
