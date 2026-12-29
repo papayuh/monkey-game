@@ -186,6 +186,24 @@
 	#base.sprint { border-color: #b9a17b; }
 	#hint { position: absolute; left: 0; right: 0; bottom: 40%; text-align: center; color: #b09a74; font: 12px/1.2 Hewn, Georgia, serif; pointer-events: none; transition: opacity 1.5s; }
 	#hint.learned { opacity: 0; }
+	/* Over the picture: the two columns lie on its sides and the buttons are thin glass. */
+	body.touch.over #wrap { display: block; position: relative; }
+	body.touch.over #stage { width: 100%; height: 100%; }
+	body.touch.over .pad { position: absolute; top: 0; bottom: 0; width: 132px; }
+	body.touch.over #left { left: 0; }
+	body.touch.over #right { right: 0; pointer-events: none; }
+	body.touch.over #right button { pointer-events: auto; }
+	body.touch.over .pad button { background-color: #140d0940; border-color: #d8c6a066; text-shadow: 0 1px 2px #000; }
+	body.touch.over .pad button.down, body.touch.over #b-grab.held { background-color: #a51b1299; }
+	body.touch.over #base { border-color: #d8c6a066; }
+	body.touch.over #knob { background: #d8c6a080; }
+	/* The top corners are the game's: his life and the score. */
+	body.touch.over #b-pause, body.touch.over #b-restart { top: 15%; }
+	body.touch.over #b-full { top: 31%; min-height: 44px; }
+	body.touch.over #b-buzz { top: calc(31% + 52px); min-height: 44px; }
+	/* The MOVE ring and its word lie under those two buttons, not across them. */
+	body.touch.over #left.hint::after { top: calc(31% + 52px + 44px + 68px); }
+	body.touch.over #hint { bottom: auto; top: calc(31% + 52px + 44px + 84px); }
 	/* A title or pause screen is up: the picture alone, the controls away. */
 	body.menu .pad, body.scene .pad { visibility: hidden; }
 	/* Paused: the combat cluster is dead weight; the pause controls stay. */
@@ -315,7 +333,7 @@ window.codeSpeed = function () {
 // streamed through DecompressionStream where the browser supports Brotli, or unpacked
 // off the main thread in a Web Worker otherwise. The engine's own fetch gets these bytes.
 (function () {
-	const SIZES = Object.assign({"level2.pck": [8869740, 2188380, 1, "f71ff38593bf"], "level3.pck": [7060184, 3712972, 1, "8e6668bbcaab"], "level4.pck": [4848852, 2348514, 1, "03aad3841fb1"], "level5.pck": [5849544, 2423402, 1, "eee51b401278"], "level6.pck": [3444824, 2037154, 1, "798d8f0fa2d6"], "ch1_late.pck": [7152980, 2133124, 1, "3c34e69bdeda"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [2451692, 1060796, 1, "682730290d5d"], "art.pck": [11134348, 1328521, 1, "ef40ce50cb55"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
+	const SIZES = Object.assign({"level2.pck": [8870028, 2187230, 1, "fd58b7cd3ecc"], "level3.pck": [7060216, 3712568, 1, "85d9ee3925e5"], "level4.pck": [4848980, 2347270, 1, "96a05db53135"], "level5.pck": [5849608, 2423305, 1, "5ead7efee76d"], "level6.pck": [3445272, 2037194, 1, "d132808bbb6c"], "ch1_late.pck": [7153044, 2132244, 1, "ccfc7cf4f03e"]}, {"index.wasm": [12604773, 2798199, 1, "c4e9ec38dce6"], "index.pck": [2456264, 1061912, 1, "cf98e2dcabe3"], "art.pck": [11134348, 1328521, 1, "ef40ce50cb55"]}); // name: [bytes, bytes as sent, Brotli?, hash?], filled in by ./build
 	const real = window.fetch.bind(window);
 	const files = {};
 	window.loader = { done: 0, total: 0, quiet: false, attempt: 0, failed: false, onchange: null };
@@ -633,7 +651,7 @@ window.codeSpeed = function () {
 <script src="index.js"></script>
 <script>
 (function () {
-	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10191748,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+	const config = {"args":[],"canvasResizePolicy":0,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":10196304,"index.wasm":12604773},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 	const canvas = document.getElementById('canvas');
 	const stage = document.getElementById('stage');
 	const cover = document.getElementById('cover');
@@ -733,32 +751,44 @@ window.codeSpeed = function () {
 	let paused = false;
 	let chapter = '';
 	let menu = false;
+	// The picture is as wide as the room, 4:3 to 21:9 (systems/screen.gd), unless OLD PICTURE is on.
+	let old = false;
+	window.gameOld = (v) => { old = v; fit(); };
 
 	function fit() {
+		const upright = touch && innerHeight > innerWidth;
+		// On its side a phone gives the picture the whole screen and the buttons lie over it.
+		const over = touch && !upright && !old;
+		document.body.classList.toggle('over', over);
+		const room = touch ? wrap : stage;
+		const shape = old || upright ? 4 / 3 : Math.max(4 / 3, Math.min(21 / 9, room.clientWidth / Math.max(1, room.clientHeight)));
 		let w;
-		if (!touch) {
-			w = Math.min(stage.clientWidth, stage.clientHeight * 4 / 3);
-		} else if (innerHeight > innerWidth) {
+		if (!touch || over) {
+			w = Math.min(room.clientWidth, room.clientHeight * shape);
+		} else if (upright) {
 			w = Math.min(wrap.clientWidth, (wrap.clientHeight - BELOW) * 4 / 3);
 		} else {
 			w = Math.min(wrap.clientWidth - 2 * SIDE, wrap.clientHeight * 4 / 3);
 		}
 		w = Math.floor(w);
+		const h = Math.floor(w / shape);
 		canvas.style.width = w + 'px';
-		canvas.style.height = Math.floor(w * 3 / 4) + 'px';
+		canvas.style.height = h + 'px';
 		// The canvas has the screen's own pixels, or an even part of them where those are very many;
 		// how finely the game draws in it is the game's choice (systems/picture.gd).
-		const own = w * devicePixelRatio, wide = Math.round(own / Math.ceil(own / 1440)) & ~3;
-		if (wide > 0 && canvas.width !== wide) { canvas.width = wide; canvas.height = wide * 3 / 4; }
+		// Judged by height, so that a wider picture is not coarser than 4:3 would be.
+		const own = w * devicePixelRatio, wide = Math.round(own / Math.ceil(h * devicePixelRatio * 4 / 3 / 1440)) & ~3;
+		const tall = Math.round(wide / shape);
+		if (wide > 0 && (canvas.width !== wide || canvas.height !== tall)) { canvas.width = wide; canvas.height = tall; }
 		// The thumb's buttons grow with the room beside (upright: below) the picture.
 		const flat = innerWidth > innerHeight;
-		const beside = flat ? (wrap.clientWidth - w) / 2 : wrap.clientWidth / 2, high = wrap.clientHeight - (flat ? 0 : w * 3 / 4);
+		const beside = over ? SIDE : flat ? (wrap.clientWidth - w) / 2 : wrap.clientWidth / 2, high = wrap.clientHeight - (flat ? 0 : h);
 		const u = Math.max(.8, Math.min(1.3, beside / 132, high / 292));
 		document.body.style.setProperty('--u', u.toFixed(3));
 		// Upright the hand holds the phone lower down: the buttons come up to the thumb.
 		document.body.style.setProperty('--lift', (flat ? 0 : Math.max(0, Math.min(innerHeight * .06, high - 292 * u))).toFixed(0) + 'px');
-		stage.style.width = touch ? w + 'px' : '';
-		stage.style.height = touch ? Math.floor(w * 3 / 4) + 'px' : '';
+		stage.style.width = touch && !over ? w + 'px' : '';
+		stage.style.height = touch && !over ? h + 'px' : '';
 	}
 	const command = (c) => { if (window.godotCmd) window.godotCmd(c); };
 	const press = (action, strength) => { if (window.godotInput) window.godotInput(action, strength); };
